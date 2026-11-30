@@ -7125,28 +7125,29 @@ function renderDesignerPreview(){
   }
   if(DESIGNER_SHEET_STYLE === 'trio'){
     /* 3 HOTELS: one flight, three hotel choices side by side (the first three rows of the hotel list) */
-    var t3=rowData.slice(0,3), t3Min=function(r){ var m=0; r.rates.forEach(function(x){ if(x.ok&&x.val>0&&(m===0||x.val<m)) m=x.val; }); return m; };
+    var t3P=(typeof window.dzTrioRows==='function')?window.dzTrioRows():null, t3=t3P?t3P.rows:rowData.slice(0,3), t3Min=function(r){ var m=0; r.rates.forEach(function(x){ if(x.ok&&x.val>0&&(m===0||x.val<m)) m=x.val; }); return m; };
     var t3Best=-1, t3Low=0; t3.forEach(function(r,k){ var m=t3Min(r); if(m>0&&(t3Low===0||m<t3Low)){ t3Low=m; t3Best=k; } });
     var t3Cols=t3.map(function(r,k){
-      var hs=r.cities.map(function(c){ var mk=c.label.indexOf('MAKKAH')>-1, n=mk?nMk:nMd;
+      var hs=r.cities.map(function(c){ var mk=c.label.indexOf('MAKKAH')>-1, n=(r.nMk!=null)?(mk?r.nMk:r.nMd):(mk?nMk:nMd);
         return '<div class="t3-h '+(mk?'t3-mk':'t3-md')+'"><small>'+(mk?'Makkah':'Madinah')+(n>0?' · '+n+(n===1?' night':' nights'):'')+'</small><div><b>'+esc(c.name||'—')+'</b><span>'+esc([c.dist,c.loc].filter(Boolean).join(' · '))+'</span></div></div>'; }).join('');
       var pr=r.rates.map(function(x){ var nm=x.label.charAt(0)+x.label.slice(1).toLowerCase(); return '<tr'+(x.ok?'':' class="na"')+'><td>'+nm+'</td><td>'+(x.ok?fn(x.val):'Not available')+'</td></tr>'; }).join('');
       return '<div class="t3-c'+(k===t3Best&&t3.length>1?' is-best':'')+'">'+(k===t3Best&&t3.length>1?'<span class="t3-tag">Best price</span>':'')+'<h3>Option '+(k+1)+'</h3>'+hs+'<table class="t3-p">'+pr+'</table>'+(r.strip||'')+'</div>'; }).join('');
     var t3Fl=dzFlxList().length ? dzFlCard(airlineName,aLogo,getAirlineInfo(v('dz-theme')||'classic'),fOut,fRet,bagDep,bagRet,false) : xcFlight('xf');
     $('dz-sheet-mount').innerHTML =
-      (rowData.length>3?'<div class="t3-note">This design shows 3 hotels. It uses the first 3 rows of your hotel list; the other '+(rowData.length-3)+' are left out.</div>':'')+
-      (rowData.length<1?'<div class="t3-note">Add up to 3 hotel rows in step 3.</div>':'')+
+      (t3P?(t3P.err.length?'<div class="t3-note">'+t3P.err.map(esc).join('<br>')+'</div>':''):'')+
+      (!t3P&&rowData.length>3?'<div class="t3-note">This design shows 3 hotels. It uses the first 3 rows of your hotel list; the other '+(rowData.length-3)+' are left out.</div>':'')+
+      (!t3P&&rowData.length<1?'<div class="t3-note">Add up to 3 hotel rows in step 3, or choose promo vouchers above.</div>':'')+
       '<div class="pkg-sheet t3-sheet" id="dz-export-sheet" '+styleVars+'>'+
         '<div class="t3-top">'+dzBg(window.AS_KAABA_IMG||PROMO_HEADER_IMG,'t3-img','center 60%')+
           '<div class="t3-row"><div>'+
-            '<div class="t3-kick">Umrah package'+(dateLine2?' · '+esc(dateLine2):'')+' · from '+esc(fromCity.charAt(0)+fromCity.slice(1).toLowerCase())+'</div>'+
+            '<div class="t3-kick">Umrah package'+((t3P?t3P.dateLine:dateLine2)?' · '+esc(t3P?t3P.dateLine:dateLine2):'')+' · from '+esc(fromCity.charAt(0)+fromCity.slice(1).toLowerCase())+'</div>'+
             '<div class="t3-title">Choose your hotel</div>'+
             '<div class="t3-sub">One flight, one visa, '+(t3.length===3?'three':t3.length===2?'two':'your')+' hotel '+(t3.length===1?'choice':'choices')+'</div>'+
             (t3Low?'<div class="t3-from">Packages from <b>PKR '+fn(t3Low)+'</b> per person</div>':'')+
-          '</div><div class="t3-days"><b>'+esc(String(days))+'</b><span>days</span></div></div>'+
+          '</div><div class="t3-days"><b>'+esc(String(t3P?t3P.total:days))+'</b><span>days</span></div></div>'+
         '</div>'+
         '<div class="t3-fl">'+t3Fl+'</div>'+
-        dzTripStrip(dep,ret)+
+        (t3P?t3P.strip:dzTripStrip(dep,ret))+
         clientBanner+clientSummary+
         '<div class="t3-cols" style="grid-template-columns:repeat('+Math.max(1,t3.length)+',1fr)">'+t3Cols+'</div>'+
         '<div class="xc-incl"><div class="xc-incl-hd">PACKAGE INCLUDES</div>'+dzInclHtml().replace('pkg-incl-grid','xc-incl-list')+'</div>'+
@@ -12586,7 +12587,7 @@ window.dzShowWorking=function(mkHotel, mdHotel, roomKey){
    ═══════════════════════════════════════════════════════════════════ */
 (function(){
 'use strict';
-var BUILD='v124-partner-sheet';
+var BUILD='v125-trio-promo';
 window.AS_BUILD=BUILD;
 try{ console.log('%cAl Saudia build '+BUILD+' loaded','background:#1F5A3E;color:#fff;padding:3px 9px;border-radius:4px;font-weight:700'); }catch(e){}
 
@@ -14879,6 +14880,99 @@ if (typeof window.__onFirebaseReady === 'function') window.__onFirebaseReady();
         '<small><span style="font:inherit;font-weight:400">'+(ur?'قیمت فی کس پاکستانی روپے میں، دستیابی سے مشروط':'Prices per person in PKR, subject to availability')+'</span>'+(p.addr?'<span class="ltr" style="font-size:13.5px;font-weight:600">'+e(p.addr)+'</span>':'')+'</small></div>'+
     '</div>';
   };
+})();
+</script>
+
+<style id="v125-trio-promo-css">
+#dz-trio-panel{background:#fff;border:1px solid var(--border);border-radius:14px;padding:14px 16px;margin-bottom:12px}
+#dz-trio-panel .tp-hd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+#dz-trio-panel .tp-hd b{font-size:14px;color:#0E2F25}
+#dz-trio-panel .tp-hd small{display:block;font-size:11.5px;color:var(--text3);font-weight:500;margin-top:2px}
+#dz-trio-panel .tp-g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#dz-trio-panel .tp-n{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr 1.3fr;gap:10px;margin-top:10px}
+#dz-trio-panel label{display:block;font-size:11.5px;font-weight:700;color:#4b5a54;margin-bottom:4px}
+#dz-trio-panel select,#dz-trio-panel input{width:100%;height:36px;border:1px solid var(--border);border-radius:8px;padding:0 9px;background:#fff;font-size:13px}
+#dz-trio-panel .tp-q{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center;font-size:12px;color:#4b5a54}
+#dz-trio-panel .tp-err{margin-top:10px;padding:8px 11px;border-radius:8px;background:#FDECEA;border:1px solid #F3B9B2;color:#8A1F14;font-size:12.5px;font-weight:600}
+#dz-trio-panel table{width:100%;border-collapse:collapse;margin-top:10px;font-size:12.5px}
+#dz-trio-panel th{text-align:left;font-size:11px;color:#6b7a74;padding:5px 6px;border-bottom:1px solid var(--border)}
+#dz-trio-panel td{padding:5px 6px;border-bottom:1px solid #F0EEE6}
+#dz-trio-panel td b{color:#0E2F25}
+#dz-trio-panel .tp-how{margin-top:8px;font-size:11.5px;color:#6b7a74;line-height:1.5}
+@media(max-width:900px){#dz-trio-panel .tp-g,#dz-trio-panel .tp-n{grid-template-columns:1fr 1fr}}
+</style>
+<script id="v125-trio-promo">
+/* 3 Hotels design fed from promo vouchers. One-way: this sheet reads the promo price of the chosen vouchers.
+   Nothing here changes the public, office or agent calculators, and nothing is written back to the vouchers. */
+(function(){
+  var KEY='dz_trio_v1', TYPES=['sharing','quad','triple','double'];
+  function load(){ try{ var j=JSON.parse(localStorage.getItem(KEY)||'{}'); if(!Array.isArray(j.v)) j.v=['','','']; return j; }catch(e){ return {v:['','','']}; } }
+  var T=load();
+  function save(){ try{ localStorage.setItem(KEY,JSON.stringify(T)); }catch(e){} }
+  function E(x){ return String(x==null?'':x).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function val(id){ var e=document.getElementById(id); return e?e.value:''; }
+  function num(x){ x=parseFloat(x); return isFinite(x)?x:0; }
+  function fmt(n){ return Math.round(n).toLocaleString('en-PK'); }
+  function dl(d){ var m=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']; d=String(d||''); return d?parseInt(d.slice(8),10)+' '+(m[parseInt(d.slice(5,7),10)-1]||'')+' '+d.slice(0,4):''; }
+  function vouchers(){ var P=window.PROMO; if(!P) return []; return (window.ALLOTS||[]).filter(function(a){ var pax=parseInt(a.pax)||0, sold=0; try{ sold=allotSold(a.id); }catch(e){} return P.inPromo(a)&&!(pax>0&&sold>=pax); }); }
+  function byId(id){ return (window.ALLOTS||[]).filter(function(a){ return String(a.id)===String(id); })[0]||null; }
+  function chosen(){ return T.v.map(byId).filter(Boolean); }
+  /* the money that is the same for every column */
+  function money(){ var P=window.PROMO.sheet(), X=window.EXTRAS||{};
+    return {visa:num(P.visa), pkr:num(val('dz-pkr'))||num(X.pkrRate)||0, ticket:num(val('dz-ticket')), profit:num(T.profit), round:parseInt(val('dz-round'))||1, pct:num(P.pct), from:P.validFrom, to:P.validTo}; }
+  function price(sar,M){ var p=(sar+M.visa)*M.pkr+M.ticket+M.profit; if(M.round>1) p=Math.round(p/M.round)*M.round; return Math.round(p); }
+  function calc(){ var list=chosen(); if(!list.length||!window.PROMO) return null;
+    var M=money(), out={rows:[],err:[],M:M,work:[]}, first=null;
+    list.forEach(function(a,k){
+      var N=window.PROMO.nights(a), any=(T.n1!==''&&T.n1!=null)||(T.n2!==''&&T.n2!=null)||(T.n3!==''&&T.n3!=null);
+      var n1=any?(parseInt(T.n1)||0):N.n1, n2=any?(parseInt(T.n2)||0):N.n2, n3=any?(parseInt(T.n3)||0):N.n3, date=T.date||val('dz-depdate')||a.stay||a.from||'';
+      var q=window.PROMO.quote({mkHotel:a.mkHotel,mdHotel:a.mdHotel,days:n1+n2+n3,room:a.room,n1:n1,n2:n2,n3:n3,from:a.from,stay:date},M.pct,date), why='';
+      if(q.miss.length) why='not on the promo rate list: '+q.miss.join(', ');
+      else if(!date) why='no check-in date';
+      else if(!(n1+n2+n3)) why='no nights';
+      else if(date<M.from||date>M.to||(q.out&&q.out>M.to)) why='the dates are outside the promo period ('+dl(M.from)+' to '+dl(M.to)+')';
+      else if(!M.pkr) why='no PKR rate in step 1';
+      if(why) out.err.push((a.ref||('Option '+(k+1)))+': '+why+'. No price is shown for it.');
+      var mkO=(typeof getDesignerHotelObj==='function'&&a.mkHotel)?getDesignerHotelObj(a.mkHotel,'makkah'):null, mdO=(typeof getDesignerHotelObj==='function'&&a.mdHotel)?getDesignerHotelObj(a.mdHotel,'madinah'):null;
+      var cities=[]; if(n1+n3>0) cities.push({label:'MAKKAH',name:a.mkHotel,dist:mkO?(mkO.distance||''):'',loc:mkO?(mkO.location||''):''}); if(n2>0) cities.push({label:'MADINAH',name:a.mdHotel,dist:mdO?(mdO.distance||''):'',loc:mdO?(mdO.location||''):''});
+      var w={ref:a.ref,sar:{},pkr:{}};
+      var rates=TYPES.map(function(t){ var sar=why?null:q.pp[t], ok=sar!=null, v=ok?price(sar,M):0; if(ok){ w.sar[t]=sar; w.pkr[t]=v; } return {label:t.toUpperCase(),val:v,ok:ok}; });
+      out.rows.push({cities:cities,rates:rates,strip:'',nMk:n1+n3,nMd:n2}); out.work.push(w);
+      if(!first) first={n1:n1,n2:n2,n3:n3,date:date,out:q.out}; });
+    var legs=[]; if(first.n1) legs.push([first.n1,'MAKKAH']); if(first.n2) legs.push([first.n2,'MADINAH']); if(first.n3) legs.push([first.n3,'MAKKAH']);
+    out.total=first.n1+first.n2+first.n3;
+    out.strip='<div class="pkg-trip"><div class="pkg-trip-legs">'+legs.map(function(l,i){ return (i?'<span class="pkg-trip-arrow">›</span>':'')+'<span class="pkg-trip-leg"><b>'+l[0]+'</b><small>'+(l[0]===1?'NIGHT':'NIGHTS')+'</small><em>'+l[1]+'</em></span>'; }).join('')+'<span class="pkg-trip-total"><b>'+out.total+' NIGHTS</b></span></div></div>';
+    out.dateLine=(first.date&&first.out)?(dl(first.date).replace(/ \d{4}$/,'')+' – '+dl(first.out)):'';
+    return out; }
+  window.dzTrioRows=function(){ try{ return calc(); }catch(e){ return null; } };
+  function panel(){
+    var mount=document.getElementById('dz-sheet-mount'); if(!mount) return;
+    var el=document.getElementById('dz-trio-panel');
+    if(typeof DESIGNER_SHEET_STYLE==='undefined'||DESIGNER_SHEET_STYLE!=='trio'||!window.PROMO){ if(el) el.style.display='none'; return; }
+    if(!el){ el=document.createElement('div'); el.id='dz-trio-panel'; mount.parentNode.insertBefore(el,mount);
+      el.addEventListener('change',function(ev){ var t=ev.target, k=t&&t.getAttribute&&t.getAttribute('data-k'); if(!k) return;
+        if(k.charAt(0)==='v') T.v[parseInt(k.slice(1),10)]=t.value; else T[k]=t.value; save(); if(typeof renderDesignerPreview==='function') renderDesignerPreview(); });
+      el.addEventListener('click',function(ev){ var b=ev.target&&ev.target.closest&&ev.target.closest('[data-plan]'); if(!b) return; var p=b.getAttribute('data-plan').split(','); T.n1=p[0]; T.n2=p[1]; T.n3=p[2]; save(); if(typeof renderDesignerPreview==='function') renderDesignerPreview(); }); }
+    el.style.display='';
+    var L=vouchers(), R=calc(), M=money();
+    function sel(i){ return '<div><label>Option '+(i+1)+'</label><select data-k="v'+i+'"><option value="">— not used —</option>'+L.map(function(a){ return '<option value="'+E(a.id)+'"'+(String(T.v[i])===String(a.id)?' selected':'')+'>'+E((a.ref||'')+' · '+(a.mkHotel||'—')+' + '+(a.mdHotel||'—')+' · '+(a.days||'?')+' days')+'</option>'; }).join('')+'</select></div>'; }
+    var ph=R?R:null, n0=chosen()[0]?window.PROMO.nights(chosen()[0]):{n1:'',n2:'',n3:''};
+    var work='';
+    if(R){ work='<table><tr><th>Room</th>'+R.work.map(function(w,i){ return '<th>Option '+(i+1)+' · '+E(w.ref||'')+'</th>'; }).join('')+'</tr>'+
+        TYPES.map(function(t){ return '<tr><td>'+t.charAt(0).toUpperCase()+t.slice(1)+'</td>'+R.work.map(function(w){ return '<td>'+(w.sar[t]!=null?'hotel '+w.sar[t].toLocaleString('en-PK',{maximumFractionDigits:2})+' SAR → <b>PKR '+fmt(w.pkr[t])+'</b>':'—')+'</td>'; }).join('')+'</tr>'; }).join('')+'</table>'+
+        '<div class="tp-how">Price per person = (hotel after your promo deal + visa '+fmt(M.visa)+' SAR) × '+M.pkr+' + ticket '+fmt(M.ticket)+' + profit '+fmt(M.profit)+(M.round>1?', rounded to '+M.round:'')+'. Ticket, PKR rate and rounding come from step 1 and 2. This box is for the office only; it is not on the downloaded sheet.</div>'; }
+    el.innerHTML='<div class="tp-hd"><div><b>🏨 Promo vouchers on this sheet</b><small>'+(L.length?'Choose up to 3 vouchers. Leave all three empty to use the hotel list of step 3 instead.':'No promo vouchers are open right now (check the promo period in Promo hotels).')+'</small></div></div>'+
+      '<div class="tp-g">'+sel(0)+sel(1)+sel(2)+'</div>'+
+      '<div class="tp-n"><div><label>Check-in date</label><input type="date" data-k="date" value="'+E(T.date||val('dz-depdate')||'')+'"></div>'+
+        '<div><label>Makkah nights</label><input type="number" min="0" data-k="n1" value="'+E(T.n1!=null&&T.n1!==''?T.n1:n0.n1)+'"></div>'+
+        '<div><label>Madinah nights</label><input type="number" min="0" data-k="n2" value="'+E(T.n2!=null&&T.n2!==''?T.n2:n0.n2)+'"></div>'+
+        '<div><label>Makkah again</label><input type="number" min="0" data-k="n3" value="'+E(T.n3!=null&&T.n3!==''?T.n3:n0.n3)+'"></div>'+
+        '<div><label>Your profit per person (PKR)</label><input type="number" min="0" step="500" data-k="profit" value="'+E(T.profit||'')+'" placeholder="0"></div></div>'+
+      '<div class="tp-q">Quick night plans: <button type="button" class="btn btn-sm" data-plan="4,5,6">15 nights · 4 + 5 + 6</button><button type="button" class="btn btn-sm" data-plan="4,5,11">20 nights · 4 + 5 + 11</button><button type="button" class="btn btn-sm" data-plan=",,">As written on the voucher</button></div>'+
+      (R&&R.err.length?'<div class="tp-err">'+R.err.map(E).join('<br>')+'</div>':'')+work;
+  }
+  window.dzTrioPanel=panel;
+  var o=window.renderDesignerPreview; if(typeof o==='function'&&!o.__trioPromo){ var w=function(){ var r=o.apply(this,arguments); try{ panel(); }catch(e){} return r; }; w.__trioPromo=1; window.renderDesignerPreview=w; }
 })();
 </script>
 <script id="v81-wide-height">
