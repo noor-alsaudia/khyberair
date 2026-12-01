@@ -2262,6 +2262,7 @@ document.addEventListener('DOMContentLoaded',function(){
   <div class="nav-item" onclick="nav('packages',this)"><i class="ti ti-calendar-stats"></i>Packages &amp; Rates</div>
   <div class="nav-item" onclick="nav('quotes',this)"><i class="ti ti-files"></i>Saved Quotes</div>
   <div class="nav-item" onclick="nav('designer',this)"><i class="ti ti-palette" style="color:#C9A961"></i><b style="color:#2A6B49">Package Designer</b><span style="font-size:8px;background:#C9A961;color:white;padding:1px 5px;border-radius:4px;margin-left:auto">NEW</span></div>
+  <div class="nav-item" id="nav-promodz" onclick="nav('promodz',this)"><i class="ti ti-discount" style="color:#B8892B"></i><b style="color:#6E1B1B">Promo Designer</b></div>
   <div class="nav-item" id="nav-website" onclick="nav('website',this)"><i class="ti ti-photo-up" style="color:#2A6FDB"></i><b style="color:#1B3A6B">Website Photos</b><span style="font-size:8px;background:#2A6FDB;color:white;padding:1px 5px;border-radius:4px;margin-left:auto">OWNER</span></div>
   <div class="nav-sec">System</div>
   <div class="nav-item" id="nav-users" onclick="nav('users',this)"><i class="ti ti-shield-lock"></i>Staff Accounts</div>
@@ -5836,6 +5837,7 @@ function buildPackageDesignerScreen(){
         '<div class="grid3">'+
           '<div class="fg"><label class="fl">PKR / SAR Rate</label><input type="number" step="0.5" id="dz-pkr" oninput="renderDesignerPreview()"></div>'+
           '<div class="fg" style="display:none"><label class="fl">Markup per Pax (PKR)</label><input type="number" id="dz-markup" value="0" oninput="renderDesignerPreview()"></div>'+
+          '<div class="fg" id="dz-disc-wrap" style="display:none"><label class="fl">🏷️ Hotel discount you give (%)</label><input type="number" id="dz-disc" min="0" max="100" step="0.5" placeholder="0" oninput="renderDesignerPreview()"><div id="dz-disc-msg"></div></div>'+
           '<div class="fg"><label class="fl">Round To Nearest</label>'+
             '<select id="dz-round" onchange="renderDesignerPreview()">'+
               '<option value="500" selected>PKR 500</option>'+
@@ -8780,6 +8782,9 @@ function applyRolePermissions(){
   // Website Photos — admin only
   var navWebsite = document.getElementById('nav-website');
   if(navWebsite && role !== 'admin') navWebsite.style.display = 'none';
+  // Promo Designer (supplier discount) — admin only
+  var navPromoDz = document.getElementById('nav-promodz');
+  if(navPromoDz && role !== 'admin') navPromoDz.style.display = 'none';
 
   // Hide Add Passenger button if no permission
   if(!currentUser.perms.paxEdit){
@@ -12588,7 +12593,7 @@ window.dzShowWorking=function(mkHotel, mdHotel, roomKey){
    ═══════════════════════════════════════════════════════════════════ */
 (function(){
 'use strict';
-var BUILD='v128-trio-promo-deal';
+var BUILD='v129-promo-designer';
 window.AS_BUILD=BUILD;
 try{ console.log('%cAl Saudia build '+BUILD+' loaded','background:#1F5A3E;color:#fff;padding:3px 9px;border-radius:4px;font-weight:700'); }catch(e){}
 
@@ -17237,6 +17242,192 @@ select.rm-locked{opacity:.55;pointer-events:none;background:#EEF2EF}
   window.RM={read:read,lines:lines,status:status,draw:draw,state:ST,bedPeople:bedPeople,types:TYPES};
   function boot(){ try{ place(); hookOffice(); hookPublic(); }catch(e){} }
   boot(); setInterval(boot,1500);
+})();
+</script>
+
+<style id="v129-promo-designer-css">
+#dz-mode-banner{display:none;margin:0 0 12px;padding:11px 16px;border-radius:12px;background:linear-gradient(135deg,#6E1B1B,#B8892B);color:#fff;font-size:13px;align-items:center;gap:10px;flex-wrap:wrap}
+#dz-mode-banner b{font-size:14.5px;letter-spacing:.4px}
+#dz-mode-banner span{opacity:.93}
+#dz-disc-msg{font-size:11.5px;font-weight:700;margin-top:4px;line-height:1.4}
+#dz-offer-box{background:#fff;border:1px solid var(--border);border-left:5px solid #B8892B;border-radius:14px;padding:14px 16px;margin-bottom:12px}
+#dz-offer-box .ob-hd{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+#dz-offer-box .ob-hd b{font-size:14px;color:#0E2F25}
+#dz-offer-box .ob-chip{font-size:11.5px;font-weight:800;padding:3px 10px;border-radius:999px;background:#EAF4EE;color:#17693F}
+#dz-offer-box .ob-chip.bad{background:#FDECEA;color:#8A1F14}
+#dz-offer-box .ob-err{margin-top:10px;padding:9px 12px;border-radius:8px;background:#FDECEA;border:1px solid #F3B9B2;color:#8A1F14;font-size:13px;font-weight:700}
+#dz-offer-box .ob-info{margin-top:10px;padding:8px 12px;border-radius:8px;background:#FFF8E1;border:1px solid #E7CF8D;color:#6b4e00;font-size:12.5px;font-weight:600}
+#dz-offer-box table{width:100%;border-collapse:collapse;margin-top:10px;font-size:12.5px}
+#dz-offer-box th{text-align:left;font-size:11px;color:#6b7a74;padding:5px 6px;border-bottom:1px solid var(--border);position:static}
+#dz-offer-box td{padding:6px;border-bottom:1px solid #F0EEE6;vertical-align:top}
+#dz-offer-box td small{display:block;font-size:11px;color:#6b7a74;margin-top:2px}
+#dz-offer-box td b{color:#0E2F25}
+#dz-offer-box .ob-how{margin-top:8px;font-size:11.5px;color:#6b7a74;line-height:1.5}
+#dz-offer-box details{margin-top:12px;border-top:1px dashed var(--border);padding-top:10px}
+#dz-offer-box summary{cursor:pointer;font-size:12.5px;font-weight:800;color:#0E2F25}
+#dz-offer-box .ob-ed label{display:block;font-size:11px;font-weight:700;color:#4b5a54;margin-bottom:3px}
+#dz-offer-box .ob-ed input{height:32px;border:1px solid var(--border);border-radius:7px;padding:0 8px;font-size:12.5px;background:#fff;width:100%}
+#dz-offer-box .ob-ed .ob-row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:10px}
+#dz-offer-box .ob-ed .ob-row>div{min-width:150px}
+#dz-offer-box .ob-ed h5{margin:14px 0 4px;font-size:12px;color:#0E2F25}
+#dz-offer-box .ob-ed td{padding:3px 4px;border:0}
+#dz-offer-box .ob-ed td.p{width:110px}
+#dz-offer-box .ob-ed th{padding:3px 4px;border:0}
+</style>
+<script id="v129-promo-designer">
+/* PROMO DESIGNER — the Package Designer screen in a second, separate mode (admin only).
+   Everything is the same (hotels, rates, designs) except one thing: a supplier discount on the HOTEL nights.
+   The admin types the % he gives; it can never be more than the supplier list allows for that hotel and night.
+   Visa, ziyarat, PSF and ticket are never discounted. The discount list is office data (EXTRAS.offer): it is not
+   part of this page, the public site or the agent data. Package Designer itself is not changed by any of this. */
+(function(){
+  var MODE='normal', WANT='', FORMS={}, RESTORE=null, DAY=864e5, NODISC=false, ST={typed:0,max:0,block:'',rows:[]};
+  function $(id){ return document.getElementById(id); }
+  function gv(id){ var e=$(id); return e?String(e.value||''):''; }
+  function E(x){ return String(x==null?'':x).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function admin(){ var u=window.currentUser; return !(u&&u.role&&u.role!=='admin'); }
+  function fmt(n){ return Math.round(n).toLocaleString('en-PK'); }
+  function isoT(t){ return new Date(t).toISOString().slice(0,10); }
+  function today(){ var d=new Date(); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+  function isIso(s){ return /^\d{4}-\d{2}-\d{2}$/.test(String(s||''))&&!isNaN(new Date(s+'T00:00:00').getTime()); }
+  function dl(d){ var m=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']; d=String(d||''); return isIso(d)?parseInt(d.slice(8),10)+' '+m[parseInt(d.slice(5,7),10)-1]+' '+d.slice(0,4):''; }
+  function pc(x){ return (Math.round(x*100)/100)+'%'; }
+
+  /* ---------- the supplier discount list ---------- */
+  function offer(){ var o=window.EXTRAS&&window.EXTRAS.offer; return (o&&Array.isArray(o.slabs)&&o.slabs.length&&((o.mk||[]).length+(o.md||[]).length))?o:null; }
+  function key(x){ return String(x||'').toUpperCase().replace(/\([^)]*\)/g,' ').replace(/\bHOTEL\b/g,' ').replace(/[^A-Z0-9]+/g,' ').trim(); }
+  function names(x){ return String(x||'').split('/').map(key).filter(Boolean); }
+  function listRow(city,name){ var o=offer(); if(!o) return null; var L=(city==='makkah'?o.mk:o.md)||[], ks=names(name); if(!ks.length) return null;
+    for(var i=0;i<L.length;i++){ if(names(L[i]&&L[i].n).some(function(p){ return ks.indexOf(p)>=0; })) return L[i]; } return null; }
+  /* what the supplier gives for one hotel on one night. A night that sits on the edge of two date ranges
+     (20 Dec, 10 Jan) gets the SMALLER of the two, so the office can never give more than it receives. */
+  function avail(city,name,iso){ var o=offer(), r=listRow(city,name); if(!o||!r) return 0; var best=null;
+    o.slabs.forEach(function(s,i){ if(iso>=s.f&&iso<=s.t){ var d=Math.max(0,Math.min(100,parseFloat((r.d||[])[i])||0)); best=(best===null)?d:Math.min(best,d); } });
+    return best===null?0:best; }
+  function norm(j){ if(!j||typeof j!=='object') return null;
+    var slabs=(Array.isArray(j.slabs)?j.slabs:[]).map(function(s){ return Array.isArray(s)?{f:s[0],t:s[1]}:{f:s&&s.f,t:s&&s.t}; });
+    if(!slabs.length||!slabs.every(function(s){ return isIso(s.f)&&isIso(s.t)&&s.f<=s.t; })) return null;
+    var list=function(l){ return (Array.isArray(l)?l:[]).filter(function(h){ return h&&String(h.n||'').trim(); }).map(function(h){ return {n:String(h.n).trim(),d:slabs.map(function(_,i){ var x=parseFloat((h.d||[])[i]); return (isFinite(x)&&x>0)?Math.min(100,x):0; })}; }); };
+    var o={ver:String(j.ver||''),until:isIso(j.until)?j.until:'',slabs:slabs,mk:list(j.mk),md:list(j.md)};
+    return (o.mk.length+o.md.length)?o:null; }
+  function store(o){ window.EXTRAS=window.EXTRAS||{}; window.EXTRAS.offer=o; try{ if(typeof saveData==='function') saveData(); }catch(e){} }
+
+  /* ---------- the stay, night by night (same order as the designer itself) ---------- */
+  function legs(mk,md){ var nMk=parseInt(gv('dz-nmk'))||0, nMd=parseInt(gv('dz-nmd'))||0, n1=parseInt(gv('dz-nmk1')), n2=parseInt(gv('dz-nmk2'));
+    if(isNaN(n1)) n1=nMk; if(isNaN(n2)) n2=Math.max(0,nMk-n1);
+    var route=(typeof getDesignerRoute==='function')?getDesignerRoute():null, mdFirst=!!(route&&route.order&&route.order[0]==='madinah');
+    var L=mdFirst?[['madinah',md,nMd],['makkah',mk,nMk]]:[['makkah',mk,n1],['madinah',md,nMd],['makkah',mk,n2]];
+    return L.filter(function(l){ return l[2]>0; }); }
+  function typed(){ var x=parseFloat(gv('dz-disc')); return (isFinite(x)&&x>0)?x:0; }
+  function rows(){ return ((typeof DESIGNER_STATE!=='undefined'&&DESIGNER_STATE.hotelRows)||[]).filter(function(r){ return r&&(r.mk||r.md); }); }
+  /* read the form once per redraw: what is typed, what the supplier allows, and whether anything blocks the discount */
+  function prepare(){ var o=offer(), dep=gv('dz-depdate');
+    ST={typed:typed(),max:0,block:'',rows:[],until:o?o.until:''};
+    if(!o) ST.block='nolist'; else if(o.until&&today()>o.until) ST.block='ended';
+    if(dep&&isIso(dep)){ var t0=new Date(dep).getTime();
+      rows().forEach(function(r,i){ var t=t0, info={i:i,mk:r.mk,md:r.md,c:{}};
+        legs(r.mk,r.md).forEach(function(l){ for(var k=0;k<l[2];k++){ if(l[1]){ var a=avail(l[0],l[1],isoT(t)), c=info.c[l[0]]||(info.c[l[0]]={hotel:l[1],min:a,max:a,n:0,listed:!!listRow(l[0],l[1])}); c.min=Math.min(c.min,a); c.max=Math.max(c.max,a); c.n++; if(a>ST.max) ST.max=a; } t+=DAY; } });
+        ST.rows.push(info); }); }
+    else if(!ST.block) ST.block='nodate';
+    if(!ST.block&&ST.typed>ST.max+1e-9) ST.block='over';
+    return ST; }
+  function eff(a){ return (MODE!=='promo'||NODISC||ST.block)?0:Math.min(ST.typed,a); }
+
+  /* ---------- the one place where the price changes: hotel nights only ---------- */
+  var ob=window.dzHotelBreakdown;
+  if(typeof ob==='function'&&!ob.__promoDz){
+    var wb=function(mk,md,roomKey){ var bd=ob.apply(this,arguments); if(MODE!=='promo'||NODISC||ST.block||!(ST.typed>0)) return bd;
+      var dep=gv('dz-depdate'); if(!dep||!isIso(dep)||!bd||!bd.lines) return bd;
+      var L=legs(mk,md); if(L.length!==bd.lines.length) return bd;
+      var t=new Date(dep).getTime(), cut=0;
+      for(var i=0;i<L.length;i++){ var l=bd.lines[i], n=L[i][2], sum=0; (l.parts||[]).forEach(function(p){ sum+=p.n; });
+        if(l.hotel&&!l.missing&&sum===n){ var tt=t; l.parts.forEach(function(p){ for(var k=0;k<p.n;k++){ cut+=p.rate*eff(avail(l.city,l.hotel,isoT(tt)))/100; tt+=DAY; } }); }
+        t+=n*DAY; }
+      if(cut>0){ bd.full=bd.sar; bd.cut=Math.round(cut*1e4)/1e4; bd.sar=Math.round((bd.sar-cut)*1e4)/1e4; }
+      return bd; };
+    wb.__promoDz=1; window.dzHotelBreakdown=wb; }
+
+  /* ---------- two modes on one screen, each with its own form ---------- */
+  function snap(){ var sc=$('s-designer'); if(!sc) return null; var vals={};
+    sc.querySelectorAll('input[id],select[id],textarea[id]').forEach(function(e){ if(e.type==='file') return; vals[e.id]=(e.type==='checkbox'||e.type==='radio')?{c:e.checked}:{v:e.value}; });
+    return {vals:vals,rows:JSON.parse(JSON.stringify((typeof DESIGNER_STATE!=='undefined'&&DESIGNER_STATE.hotelRows)||[])),style:(typeof DESIGNER_SHEET_STYLE!=='undefined')?DESIGNER_SHEET_STYLE:'normal',print:(typeof DESIGNER_PRINT_MODE!=='undefined')?DESIGNER_PRINT_MODE:'customer',flx:JSON.parse(JSON.stringify((typeof DZ_FLX!=='undefined'&&DZ_FLX)||[]))}; }
+  function restore(s){ if(!s) return;
+    Object.keys(s.vals).forEach(function(id){ var e=$(id), x=s.vals[id]; if(!e||e.type==='file') return; if('c' in x) e.checked=x.c; else e.value=x.v; if(e._twin&&typeof _tdSync==='function') _tdSync(e); });
+    try{ DESIGNER_STATE.hotelRows=JSON.parse(JSON.stringify(s.rows)); }catch(e){}
+    try{ DZ_FLX=JSON.parse(JSON.stringify(s.flx)); if(typeof dzFlxDraw==='function') dzFlxDraw(); }catch(e){}
+    try{ if(typeof renderDesignerHotelRows==='function') renderDesignerHotelRows(); }catch(e){}
+    try{ if(typeof setPrintMode==='function') setPrintMode(s.print); }catch(e){}
+    try{ if(typeof setSheetStyle==='function') setSheetStyle(s.style); }catch(e){} }
+  function switchMode(want){ if(want===MODE) return; var cur=snap(); if(cur) FORMS[MODE]=cur; MODE=want; RESTORE=FORMS[want]||null; }
+  function modeUI(){ var sc=$('s-designer'); if(!sc) return; var promo=MODE==='promo';
+    var bn=$('dz-mode-banner'); if(!bn){ bn=document.createElement('div'); bn.id='dz-mode-banner'; bn.innerHTML='<b>🏷️ PROMO DESIGNER</b><span>Same hotels, rates and designs as Package Designer. The discount you type is taken off the hotel nights only.</span>'; sc.insertBefore(bn,sc.firstChild); }
+    bn.style.display=promo?'flex':'none';
+    var w=$('dz-disc-wrap'); if(w) w.style.display=promo?'':'none';
+    var bx=$('dz-offer-box'); if(bx&&!promo) bx.style.display='none';
+    if(promo){ var t=$('ptitle'); if(t) t.innerHTML='<i class="ti ti-discount" style="color:#B8892B"></i>Promo Designer — Package Designer with the supplier discount';
+      document.querySelectorAll('.nav-item').forEach(function(n){ n.classList.remove('active'); }); var ni=$('nav-promodz'); if(ni) ni.classList.add('active'); } }
+  function afterOpen(){ if(RESTORE){ var r=RESTORE; RESTORE=null; restore(r); } modeUI(); try{ if(typeof renderDesignerPreview==='function') renderDesignerPreview(); }catch(e){} }
+  if(window.hookOnce) window.hookOnce('nav','promodz',function(o){ return function(s,el){
+    if(s==='promodz'){ if(!admin()){ try{ toast('Promo Designer is for the admin only','err'); }catch(e){} return; } WANT='promo'; return window.nav('designer',null); }
+    if(s==='designer'){ var want=WANT||'normal'; WANT=''; switchMode(want); var r=o.apply(this,arguments); modeUI(); setTimeout(afterOpen,130); return r; }
+    return o.apply(this,arguments); }; });
+
+  /* ---------- the office box above the sheet ---------- */
+  function price2(r){ var rt=['sharing','quad','triple','double'].filter(function(k){ try{ return window.dzRoomAvail(r.mk,r.md,k); }catch(e){ return false; } })[0]; if(!rt) return null;
+    var b=0, a=0; NODISC=true; try{ b=window.calcDesignerRate(r.mk,r.md,rt); }catch(e){} NODISC=false; try{ a=window.calcDesignerRate(r.mk,r.md,rt); }catch(e){} return {rt:rt,b:b,a:a}; }
+  function cityCell(c){ if(!c) return '—'; var get=(c.min===c.max)?pc(c.max):pc(c.min)+' to '+pc(c.max), gmin=eff(c.min), gmax=eff(c.max), give=(gmin===gmax)?pc(gmax):pc(gmin)+' to '+pc(gmax);
+    return '<b>'+E(c.hotel)+'</b><small>'+(c.listed?'you get '+get+' · you give '+give:'not on the discount list · no discount')+' · '+c.n+' night'+(c.n===1?'':'s')+'</small>'; }
+  function drawBox(){ var mount=$('dz-sheet-mount'); if(!mount) return; var bx=$('dz-offer-box');
+    if(MODE!=='promo'||!admin()){ if(bx) bx.style.display='none'; return; }
+    if(!bx){ bx=document.createElement('div'); bx.id='dz-offer-box'; mount.parentNode.insertBefore(bx,mount);
+      bx.innerHTML='<div class="ob-hd"><b>🏷️ Promo discount on hotel nights</b><span class="ob-chip" data-t="chip"></span></div><div data-t="msg"></div><div data-t="tbl"></div><details data-t="ed"><summary>Supplier discount list (private, admin only)</summary><div class="ob-ed" data-t="edbody"></div></details>';
+      bx.querySelector('[data-t="ed"]').addEventListener('toggle',function(){ if(this.open) drawEditor(); });
+      bx.addEventListener('click',edClick); bx.addEventListener('change',function(ev){ var f=ev.target; if(f&&f.getAttribute&&f.getAttribute('data-e')==='file'&&f.files&&f.files[0]) loadFile(f); }); }
+    bx.style.display='';
+    var o=offer(), chip=bx.querySelector('[data-t="chip"]'), msg='', tbl='', dmsg=$('dz-disc-msg'), dm='', dcol='#6b7a74';
+    if(!o){ chip.className='ob-chip bad'; chip.textContent='No discount list loaded'; }
+    else if(ST.block==='ended'){ chip.className='ob-chip bad'; chip.textContent='Offer ended on '+dl(o.until); }
+    else { chip.className='ob-chip'; chip.textContent=o.until?'Offer valid until '+dl(o.until):'Offer has no end date'; }
+    if(ST.block==='nolist'){ msg='<div class="ob-err">No discount list is loaded, so no discount is applied. Open "Supplier discount list" below and load the file.</div>'; dm='Load the discount list first.'; dcol='#B03A2E'; }
+    else if(ST.block==='ended'){ msg='<div class="ob-err">This offer ended on '+dl(o.until)+'. No discount is applied.</div>'; dm='The offer has ended.'; dcol='#B03A2E'; }
+    else if(ST.block==='nodate'){ msg='<div class="ob-err">Enter the departure date in step 1. The discount depends on the dates, so none is applied yet.</div>'; dm='Enter the departure date first.'; dcol='#B03A2E'; }
+    else if(ST.block==='over'){ msg='<div class="ob-err">You typed '+pc(ST.typed)+'. Right now you only get '+pc(ST.max)+' on these hotels and dates. No discount is applied until you correct it.</div>'; dm='You only get '+pc(ST.max)+' now.'; dcol='#B03A2E'; }
+    else if(!(ST.typed>0)){ msg='<div class="ob-info">Type the discount you give in "Hotel discount you give (%)" (step 2). For these hotels and dates you get up to '+pc(ST.max)+'.</div>'; dm='You get up to '+pc(ST.max)+' now.'; }
+    else { dm='Applied. You get up to '+pc(ST.max)+' now.'; dcol='#1E8449'; }
+    if(dmsg){ dmsg.textContent=dm; dmsg.style.color=dcol; }
+    var usingVouchers=false; try{ usingVouchers=(typeof DESIGNER_SHEET_STYLE!=='undefined'&&DESIGNER_SHEET_STYLE==='trio'&&typeof window.dzTrioRows==='function'&&!!window.dzTrioRows()); }catch(e){}
+    if(usingVouchers) msg+='<div class="ob-info">The 3 Hotels sheet is using promo vouchers right now, so this discount is not on that sheet.</div>';
+    if(ST.rows.length&&ST.block!=='nolist'){ tbl='<table><tr><th>Option</th><th>Makkah</th><th>Madinah</th><th>Price per person</th></tr>'+ST.rows.map(function(r){ var p=price2(r);
+        return '<tr><td>'+(r.i+1)+'</td><td>'+cityCell(r.c.makkah)+'</td><td>'+cityCell(r.c.madinah)+'</td><td>'+(p?(p.a!==p.b?'<b>PKR '+fmt(p.a)+'</b><small>'+p.rt+' · was PKR '+fmt(p.b)+' · you give PKR '+fmt(p.b-p.a)+'</small>':'<b>PKR '+fmt(p.a)+'</b><small>'+p.rt+' · no discount</small>'):'—')+'</td></tr>'; }).join('')+'</table>'+
+        '<div class="ob-how">The discount is taken off the hotel rate of each night, never more than the supplier gives for that hotel and night. Visa, ziyarat, PSF and ticket are not discounted. On 20 Dec and 10 Jan (the edge of two date ranges) the smaller discount is used. This box is for the admin only; it is not on the downloaded sheet.</div>'; }
+    var m=bx.querySelector('[data-t="msg"]'), tb=bx.querySelector('[data-t="tbl"]'); if(m.__h!==msg){ m.innerHTML=msg; m.__h=msg; } if(tb.__h!==tbl){ tb.innerHTML=tbl; tb.__h=tbl; } }
+
+  /* ---------- the list editor (drawn only when opened, loaded or saved, so typing in it is never interrupted) ---------- */
+  function drawEditor(){ var bx=$('dz-offer-box'); if(!bx) return; var bd=bx.querySelector('[data-t="edbody"]'), o=offer()||{until:'',slabs:[{f:'',t:''},{f:'',t:''},{f:'',t:''}],mk:[],md:[]};
+    function tab(city,list,title){ var L=list.concat([{n:'',d:[]},{n:'',d:[]}]);
+      return '<h5>'+title+'</h5><table data-city="'+city+'"><tr><th>Hotel name (as in the Designer Sheet)</th>'+o.slabs.map(function(s,i){ return '<th>Range '+(i+1)+' %</th>'; }).join('')+'</tr>'+
+        L.map(function(h){ return '<tr><td><input type="text" data-e="n" value="'+E(h.n)+'" placeholder="add a hotel"></td>'+o.slabs.map(function(s,i){ return '<td class="p"><input type="number" min="0" max="100" step="0.5" data-e="d" data-s="'+i+'" value="'+E(h.n?(parseFloat((h.d||[])[i])||0):'')+'"></td>'; }).join('')+'</tr>'; }).join('')+'</table>'; }
+    bd.innerHTML='<div class="ob-row"><div><label>Offer ends on (last day to use it)</label><input type="date" data-e="until" value="'+E(o.until)+'"></div>'+
+        o.slabs.map(function(s,i){ return '<div><label>Range '+(i+1)+' from</label><input type="date" data-e="f" data-s="'+i+'" value="'+E(s.f)+'"></div><div><label>Range '+(i+1)+' to</label><input type="date" data-e="t" data-s="'+i+'" value="'+E(s.t)+'"></div>'; }).join('')+'</div>'+
+      tab('mk',o.mk||[],'Makkah hotels')+tab('md',o.md||[],'Madinah hotels')+
+      '<div class="ob-row"><button type="button" class="btn btn-sm" data-act="save" style="background:#17693F;color:#fff">Save list</button><label class="btn btn-sm" style="cursor:pointer;margin:0">Load file<input type="file" accept=".json,application/json" data-e="file" style="display:none"></label><button type="button" class="btn btn-sm" data-act="clear">Remove list</button></div>'+
+      '<div class="ob-how">This list stays in your office data. It is not part of the website file and is never sent to customers or agents.</div>';
+    try{ if(typeof enhanceDates==='function') enhanceDates(bd); }catch(e){} }
+  function readEditor(){ var bx=$('dz-offer-box'), bd=bx.querySelector('[data-t="edbody"]'), q=function(s){ return Array.prototype.slice.call(bd.querySelectorAll(s)); };
+    var fs=q('[data-e="f"]'), ts=q('[data-e="t"]'), slabs=fs.map(function(f,i){ return {f:f.value,t:(ts[i]||{}).value||''}; });
+    var list=function(city){ return q('table[data-city="'+city+'"] tr').map(function(tr){ var n=tr.querySelector('[data-e="n"]'); if(!n) return null; return {n:n.value,d:Array.prototype.slice.call(tr.querySelectorAll('[data-e="d"]')).map(function(x){ return x.value; })}; }).filter(Boolean); };
+    return {ver:(offer()||{}).ver||'',until:(bd.querySelector('[data-e="until"]')||{}).value||'',slabs:slabs,mk:list('mk'),md:list('md')}; }
+  function say(m,t){ try{ toast(m,t); }catch(e){} }
+  function redraw(){ try{ if(typeof renderDesignerPreview==='function') renderDesignerPreview(); }catch(e){} }
+  function edClick(ev){ var b=ev.target&&ev.target.closest&&ev.target.closest('[data-act]'); if(!b||!admin()) return; var act=b.getAttribute('data-act');
+    if(act==='save'){ var o=norm(readEditor()); if(!o){ say('Check the list: every range needs a from and a to date, and at least one hotel.','err'); return; } store(o); drawEditor(); redraw(); say('Discount list saved'); }
+    else if(act==='clear'){ if(!confirm('Remove the discount list? No discount will be applied until a list is loaded again.')) return; store(null); drawEditor(); redraw(); say('Discount list removed'); } }
+  function loadFile(inp){ var f=inp.files[0], rd=new FileReader(); rd.onload=function(){ var o=null; try{ o=norm(JSON.parse(String(rd.result||''))); }catch(e){} inp.value='';
+      if(!o){ say('This file is not a discount list.','err'); return; } store(o); drawEditor(); redraw(); say('Discount list loaded: '+o.mk.length+' Makkah and '+o.md.length+' Madinah hotels'); }; rd.readAsText(f); }
+
+  var orp=window.renderDesignerPreview;
+  if(typeof orp==='function'&&!orp.__promoDz){ var wr=function(){ if(MODE==='promo'){ try{ prepare(); }catch(e){ ST={typed:0,max:0,block:'nolist',rows:[]}; } } var r=orp.apply(this,arguments); try{ drawBox(); }catch(e){} return r; }; wr.__promoDz=1; window.renderDesignerPreview=wr; }
+  window.PROMODZ={mode:function(){ return MODE; },state:function(){ return ST; },avail:avail,norm:norm,load:function(j){ var o=norm(j); if(o) store(o); return !!o; }};
 })();
 </script>
 
