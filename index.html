@@ -12593,7 +12593,7 @@ window.dzShowWorking=function(mkHotel, mdHotel, roomKey){
    ═══════════════════════════════════════════════════════════════════ */
 (function(){
 'use strict';
-var BUILD='v129-promo-designer';
+var BUILD='v130-never-below-cost';
 window.AS_BUILD=BUILD;
 try{ console.log('%cAl Saudia build '+BUILD+' loaded','background:#1F5A3E;color:#fff;padding:3px 9px;border-radius:4px;font-weight:700'); }catch(e){}
 
@@ -14969,7 +14969,10 @@ if (typeof window.__onFirebaseReady === 'function') window.__onFirebaseReady();
       var cities=[]; if(L.n1+L.n3>0||!L.total) cities.push({label:'MAKKAH',name:a.mkHotel,dist:mkO?(mkO.distance||''):'',loc:mkO?(mkO.location||''):''}); if(L.n2>0) cities.push({label:'MADINAH',name:a.mdHotel,dist:mdO?(mdO.distance||''):'',loc:mdO?(mdO.location||''):''});
       var w={ref:a.ref,cells:{}};
       var rates=TYPES.map(function(t){ var ok=!why&&qC.pp[t]!=null&&qO.pp[t]!=null, p=0;
-        if(ok){ p=price(qC.pp[t],M); var cost=(qO.pp[t]+M.visa)*M.pkr+M.ticket; w.cells[t]={pkr:p,sarC:qC.pp[t],sarO:qO.pp[t],cost:cost,keep:p-cost}; }
+        if(ok){ p=price(qC.pp[t],M); var cost=(qO.pp[t]+M.visa)*M.pkr+M.ticket;
+          if(p<cost-0.5){ var stp=M.round>1?M.round:1; p=Math.ceil(cost/stp)*stp; }      /* rounding may never take the price below the office cost: round up instead */
+          var kp=p-cost; if(Math.abs(kp)<0.5) kp=0;   /* under half a rupee is only the rupee rounding */
+          w.cells[t]={pkr:p,sarC:qC.pp[t],sarO:qO.pp[t],cost:cost,keep:kp}; }
         return {label:t.toUpperCase(),val:p,ok:ok}; });
       out.rows.push({cities:cities,rates:rates,strip:'',nMk:L.n1+L.n3,nMd:L.n2}); out.work.push(w); });
     var legs=[]; if(L.n1) legs.push([L.n1,'MAKKAH']); if(L.n2) legs.push([L.n2,'MADINAH']); if(L.n3) legs.push([L.n3,'MAKKAH']);
@@ -15030,7 +15033,7 @@ if (typeof window.__onFirebaseReady === 'function') window.__onFirebaseReady();
     var work='';
     if(R){ work='<table><tr><th>Room</th>'+R.work.map(function(w,i){ return '<th>Option '+(i+1)+' · '+E(w.ref||'')+'</th>'; }).join('')+'</tr>'+
         TYPES.map(function(t){ return '<tr><td>'+t.charAt(0).toUpperCase()+t.slice(1)+'</td>'+R.work.map(function(w){ var c=w.cells[t]; return '<td>'+(c?'<b>PKR '+fmt(c.pkr)+'</b><small>hotel '+f2(c.sarC)+' SAR · your cost '+f2(c.sarO)+' SAR · you keep PKR '+fmt(c.keep)+'</small>':'—')+'</td>'; }).join('')+'</tr>'; }).join('')+'</table>'+
-        '<div class="tp-how">Customer price per person = (hotel after the minus and discount you give + visa '+fmt(M.visa)+' SAR) × '+M.pkr+' + ticket '+fmt(M.ticket)+' + profit '+fmt(M.profit)+(M.round>1?', rounded to '+M.round:'')+'. Your cost uses your own promo deal (sharing −'+M.own.so+', room −'+M.own.ro+', '+M.own.pct+'%) with the same visa, rate and ticket. This box is for the admin only; it is not on the downloaded sheet.</div>'; }
+        '<div class="tp-how">Customer price per person = (hotel after the minus and discount you give + visa '+fmt(M.visa)+' SAR) × '+M.pkr+' + ticket '+fmt(M.ticket)+' + profit '+fmt(M.profit)+(M.round>1?', rounded to '+M.round:'')+'. Your cost uses your own promo deal (sharing −'+M.own.so+', room −'+M.own.ro+', '+M.own.pct+'%) with the same visa, rate and ticket. A price is never rounded below your cost: it is rounded up instead. This box is for the admin only; it is not on the downloaded sheet.</div>'; }
     var out=(M.capped.length?'<div class="tp-warn">You cannot give more than you get, so the box uses: '+M.capped.map(E).join(', ')+'.</div>':'')+(R&&R.err.length?'<div class="tp-err">'+R.err.map(E).join('<br>')+'</div>':'')+work;
     var o=q('[data-t="out"]'); if(o&&o.__html!==out){ o.innerHTML=out; o.__html=out; }
   }
