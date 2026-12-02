@@ -4928,7 +4928,7 @@ setInterval(function(){if(GSHEETS.enabled)GSHEETS.push();},60000);
 function updateSyncUI(){var cs=$('cloud-status');if(cs){var msgs=[];if(CLOUD.enabled){msgs.push('<div class="alert '+(CLOUD.connected?'alert-ok':'alert-warn')+'"><i class="ti ti-'+(CLOUD.connected?'cloud-check':'cloud-off')+'"></i>Firebase: '+(CLOUD.connected?'Connected':'Disconnected — retrying...')+'</div>');}if(GSHEETS.enabled){msgs.push('<div class="alert alert-ok"><i class="ti ti-brand-google"></i>Google Sheets: Connected</div>');}if(!CLOUD.enabled&&!GSHEETS.enabled){msgs.push('<div class="alert alert-info"><i class="ti ti-info-circle"></i>No cloud sync configured.</div>');}cs.innerHTML=msgs.join('');}}
 function openBackup(){updateSyncUI();$('m-backup').classList.add('open');}
 function doBackup(){var data={version:5,exportedAt:new Date().toISOString(),recs:RECS,groups:GROUPS,allots:ALLOTS,sales:SALES,parties:PARTIES,users:USERS,packages:PACKAGES,extras:EXTRAS,quotes:QUOTES};var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});var url=URL.createObjectURL(blob);var a=document.createElement('a');a.href=url;a.download='AlSaudia_Backup_'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);toast('Backup downloaded ✓');}
-function doRestore(input){var file=input.files[0];if(!file)return;if(!confirm('Restore? This will REPLACE all current data.')){input.value='';return;}var reader=new FileReader();reader.onload=function(e){try{var data=JSON.parse(e.target.result);if(Array.isArray(data.recs))RECS=data.recs;if(Array.isArray(data.groups))GROUPS=data.groups;if(Array.isArray(data.allots))ALLOTS=data.allots;if(Array.isArray(data.sales))SALES=data.sales;if(data.parties&&data.parties.customer)PARTIES=data.parties;if(Array.isArray(data.users)&&data.users.length)USERS=data.users;if(Array.isArray(data.packages))PACKAGES=data.packages;if(data.extras)EXTRAS=data.extras;if(Array.isArray(data.quotes))QUOTES=data.quotes;recalcIds();nextPkgId=Math.max(0,...PACKAGES.map(function(p){return p.id||0;}))+1;nextQuoteId=Math.max(0,...QUOTES.map(function(q){return q.id||0;}))+1;saveData();closeM('m-backup');buildAllScreens();nav('dash',null);toast('Restored ✓');}catch(err){toast('Invalid backup file: '+err.message,'err');}};reader.readAsText(file);}
+function doRestore(input){var file=input.files[0];if(!file)return;if(!confirm('Restore? This will REPLACE all current data.')){input.value='';return;}var reader=new FileReader();reader.onload=function(e){try{var data=JSON.parse(e.target.result);if(Array.isArray(data.recs))RECS=data.recs;if(Array.isArray(data.groups))GROUPS=data.groups;if(Array.isArray(data.allots))ALLOTS=data.allots;if(Array.isArray(data.sales))SALES=data.sales;if(data.parties&&data.parties.customer)PARTIES=data.parties;if(Array.isArray(data.users)&&data.users.length)USERS=data.users;if(Array.isArray(data.packages))PACKAGES=data.packages;if(data.extras){var __of=(EXTRAS&&EXTRAS.offers)||[];EXTRAS=data.extras;try{if(window.PROMODZ&&PROMODZ.keep)PROMODZ.keep(__of);}catch(e){}}if(Array.isArray(data.quotes))QUOTES=data.quotes;recalcIds();nextPkgId=Math.max(0,...PACKAGES.map(function(p){return p.id||0;}))+1;nextQuoteId=Math.max(0,...QUOTES.map(function(q){return q.id||0;}))+1;saveData();closeM('m-backup');buildAllScreens();nav('dash',null);toast('Restored ✓');}catch(err){toast('Invalid backup file: '+err.message,'err');}};reader.readAsText(file);}
 function clearAllData(){if(!confirm('Delete ALL data? Cannot undo.'))return;if(!confirm('Are you really sure?'))return;RECS=[];GROUPS=[];SALES=[];saveData();closeM('m-backup');buildAllScreens();nav('dash',null);toast('All data cleared');}
 function exportPassengers(){if(!RECS.length){toast('No passengers','err');return;}var sel=RECS.filter(function(r){return SELRECS.has(r.id);});if(!sel.length){toast('Please tick passengers first — only selected ones are exported','err');return;}var headers=['Name','Father','Passport','DOB','PP Expiry','Visa Apply','Gender','Phone','Customer','Supplier','Visa Status','Package','Period','Per Pax Amount','Invoice','Invoice Total','Accounts','Added'];var rows=sel.map(function(r){return[r.name||'',r.father||'',r.pnum||'',r.dob||'',r.exp||'',r.apply||'',r.gender||'',r.phone||'',r.cus||'',r.sup||'',r.visa||'',r.pkg||'',r.period||'',Math.round(recShare(r)),'INV-'+String(r.invId||r.id).padStart(4,'0'),r.amount||0,(r.acc?'Posted':'Pending'),r.addedOn||''];});var csv='\uFEFF'+[headers.join(',')].concat(rows.map(function(r){return r.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"';}).join(',');})).join('\n');var blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='AlSaudia_Selected_'+sel.length+'_Passengers_'+new Date().toISOString().slice(0,10)+'.csv';a.click();toast(sel.length+' selected passenger'+(sel.length>1?'s':'')+' exported ✓');}
 function exportGroups(){if(!GROUPS.length){toast('No groups','err');return;}var headers=['Airline','Flight','Return Flight','PNR','From','To','Departure','Dep Time','Return','Total Seats','Sold','Remaining','Cost','Price','Supplier'];var rows=GROUPS.map(function(g){var sold=soldFor(g.id);return[g.airline,g.fnum,g.rfnum||'',g.pnr||'',g.from,g.to,g.dep,g.depTime||'',g.ret||'',g.seats,sold,g.seats-sold,g.cost||0,g.price||0,g.sup||''];});var csv='\uFEFF'+[headers.join(',')].concat(rows.map(function(r){return r.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"';}).join(',');})).join('\n');var blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='AlSaudia_Groups_'+new Date().toISOString().slice(0,10)+'.csv';a.click();toast('CSV exported ✓');}
@@ -12594,7 +12594,7 @@ window.dzShowWorking=function(mkHotel, mdHotel, roomKey){
    ═══════════════════════════════════════════════════════════════════ */
 (function(){
 'use strict';
-var BUILD='v132-sync-fix';
+var BUILD='v133-update';
 window.AS_BUILD=BUILD;
 try{ console.log('%cAl Saudia build '+BUILD+' loaded','background:#1F5A3E;color:#fff;padding:3px 9px;border-radius:4px;font-weight:700'); }catch(e){}
 
@@ -17285,10 +17285,27 @@ select.rm-locked{opacity:.55;pointer-events:none;background:#EEF2EF}
 #of-box .of-hd small{display:block;font-size:12.5px;color:#6b7a74;margin-top:3px}
 #of-box .of-bar{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-top:14px;padding:12px;border-radius:12px;background:#F6F8F5;border:1px solid var(--border)}
 #of-box label{display:block;font-size:11.5px;font-weight:700;color:#4b5a54;margin-bottom:4px}
-#of-box .of-bar select,#of-box .of-grid select,#of-box .of-grid input{width:100%;height:36px;border:1px solid var(--border);border-radius:8px;padding:0 9px;background:#fff;font-size:13px}
+#of-box .of-bar select{width:100%;height:36px;border:1px solid var(--border);border-radius:8px;padding:0 9px;background:#fff;font-size:13px}
 #of-box h4{margin:20px 0 8px;font-size:14.5px;color:#0E2F25}
 #of-box h5{margin:14px 0 5px;font-size:12.5px;color:#0E2F25}
-#of-box .of-grid{display:grid;grid-template-columns:1.2fr .8fr 1.6fr 1.1fr .7fr;gap:10px}
+#of-box .of-bk{padding:14px;border-radius:12px;border:1px solid var(--border);background:#fff}
+#of-box .of-two{display:grid;grid-template-columns:240px 240px;gap:12px;align-items:end}
+#of-box .of-two input,#of-box .of-leg select,#of-box .of-leg input{width:100%;height:38px;border:1px solid var(--border);border-radius:8px;padding:0 10px;background:#fff;font-size:13.5px}
+#of-box .of-legs{margin-top:14px;display:grid;gap:8px}
+#of-box .of-leg{display:grid;grid-template-columns:64px 150px minmax(0,1fr) 120px;gap:10px;align-items:center}
+#of-box .of-leg>b{font-size:13px;color:#4b5a54}
+#of-box .of-leg-h span{font-size:11.5px;font-weight:700;color:#4b5a54}
+#of-box .of-res{margin-top:14px;padding:16px;border-radius:12px;background:#FBFAF4;border:1px solid #E7DFC4}
+#of-box .of-res-h{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
+#of-box .of-res-h b{font-size:15.5px;color:#0E2F25}
+#of-box .of-res-h span{font-size:12px;color:#6b7a74}
+#of-box .of-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0 4px}
+#of-box .of-tile{padding:12px 14px;border-radius:12px;background:#fff;border:1px solid #D9D2B8}
+#of-box .of-tile small{display:block;font-size:12.5px;font-weight:700;color:#4b5a54}
+#of-box .of-tile b{display:block;font-size:26px;line-height:1.25;color:#0E2F25;font-variant-numeric:tabular-nums}
+#of-box .of-tile i{display:block;font-style:normal;font-size:11.5px;color:#6b7a74;margin-top:2px}
+#of-box .ob-info.ok{background:#EAF4EE;border-color:#BFDCCB;color:#17693F}
+#of-box .ob-ed select{height:32px;border:1px solid var(--border);border-radius:7px;padding:0 8px;font-size:12.5px;background:#fff;width:100%}
 #of-box .of-t{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:8px}
 #of-box .of-t th{text-align:left;font-size:11px;color:#55655e;padding:6px 7px;border-bottom:1px solid var(--border);background:#F6F8F5;position:static}
 #of-box .of-t th small{display:block;font-weight:500;font-size:10px;color:#7c8a84}
@@ -17296,7 +17313,6 @@ select.rm-locked{opacity:.55;pointer-events:none;background:#EEF2EF}
 #of-box .of-t td b{color:#0E2F25}
 #of-box .of-t tr.of-tot td{background:#F3F7F4;font-weight:700;border-top:2px solid #17693F}
 #of-box .of-arrow{color:#9aa7a1}
-#of-box .of-stay{margin-top:14px;padding:12px 14px;border-radius:12px;background:#FBFAF4;border:1px solid #E7DFC4}
 #of-box .ob-chip{font-size:11.5px;font-weight:800;padding:3px 10px;border-radius:999px;background:#EAF4EE;color:#17693F;align-self:center}
 #of-box .ob-chip.bad{background:#FDECEA;color:#8A1F14}
 #of-box .ob-err{margin-top:10px;padding:9px 12px;border-radius:8px;background:#FDECEA;border:1px solid #F3B9B2;color:#8A1F14;font-size:13px;font-weight:700}
@@ -17311,7 +17327,7 @@ select.rm-locked{opacity:.55;pointer-events:none;background:#EEF2EF}
 #of-box .ob-ed td{padding:3px 4px;border:0}
 #of-box .ob-ed td.p{width:110px}
 #of-box .ob-ed th{padding:3px 4px;border:0;text-align:left;font-size:11px;color:#6b7a74}
-@media(max-width:900px){#of-box .of-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:700px){#of-ov{padding:10px 8px}#of-box{padding:16px 12px 18px}#of-box .of-bk{padding:10px}#of-box .of-two{grid-template-columns:1fr 1fr;align-items:end}#of-box .of-leg-h{display:none}#of-box .of-leg{grid-template-columns:minmax(0,1fr) 96px;gap:8px;padding:10px;border:1px solid var(--border);border-radius:10px;background:#FAFBF9}#of-box .of-leg>b{grid-column:1/-1;order:0}#of-box .of-leg select[data-l="c"]{order:1}#of-box .of-leg input[data-l="n"]{order:2}#of-box .of-leg select[data-l="h"]{grid-column:1/-1;order:3}#of-box .of-tiles{grid-template-columns:1fr 1fr}#of-box .of-tile b{font-size:22px}#of-box .of-res{padding:12px}#of-box .of-res .of-t,#of-box [data-t="alltbl"] .of-t{display:block;overflow-x:auto;white-space:nowrap}}
 </style>
 <script id="v129-promo-designer">
 /* PROMO DESIGNER — the Package Designer screen in a second, separate mode (admin only).
@@ -17329,7 +17345,7 @@ select.rm-locked{opacity:.55;pointer-events:none;background:#EEF2EF}
   function admin(){ var u=window.currentUser; return !(u&&u.role&&u.role!=='admin'); }
   function num(x){ x=parseFloat(x); return isFinite(x)?x:0; }
   function fmt(n){ return Math.round(n).toLocaleString('en-PK'); }
-  function f2(n){ return (Math.round(n*100)/100).toLocaleString('en-PK',{maximumFractionDigits:2}); }
+  function f2(n){ return (Math.round(n*100+1e-6)/100).toLocaleString('en-PK',{maximumFractionDigits:2}); }   /* x.xx5 always rounds up */
   function isoT(t){ return new Date(t).toISOString().slice(0,10); }
   function addD(iso,n){ return isoT(new Date(iso+'T00:00:00Z').getTime()+n*DAY); }
   function today(){ var d=new Date(); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
@@ -17352,6 +17368,7 @@ select.rm-locked{opacity:.55;pointer-events:none;background:#EEF2EF}
     var list=function(l){ return (Array.isArray(l)?l:[]).filter(function(h){ return h&&String(h.n||'').trim(); }).map(function(h){ return {n:String(h.n).trim(),d:slabs.map(function(_,i){ var x=parseFloat((h.d||[])[i]); return (isFinite(x)&&x>0)?Math.min(100,x):0; })}; }); };
     var o={title:String(j.title||'').slice(0,80),from:isIso(j.from)?j.from:'',until:isIso(j.until)?j.until:'',slabs:slabs,mk:list(j.mk),md:list(j.md)};
     if(j.no>0) o.no=j.no; if(j.rates&&typeof j.rates==='object') o.rates=j.rates;
+    if(j.minus&&typeof j.minus==='object') o.minus=minus(j); if(j.ord==='p'||j.ord==='m') o.ord=j.ord;
     return (o.mk.length+o.md.length)?o:null; }
   /* The office data goes to the cloud and comes back every half minute. The cloud database refuses a name with
      / . $ # [ ] as a KEY (the whole save is refused) and it drops empty lists. So hotel names are kept as VALUES only,
@@ -17365,6 +17382,7 @@ select.rm-locked{opacity:.55;pointer-events:none;background:#EEF2EF}
         else if(r&&typeof r==='object'){ o.rates[k]=Object.keys(r).filter(function(n){ return Array.isArray(r[n]); }).map(function(n){ return {n:n,g:r[n]}; }); ch=true; }
         else o.rates[k]=[]; } });
     if(o.rates&&typeof o.rates!=='object') delete o.rates;
+    if(o.minus) o.minus=minus(o); if(o.ord&&o.ord!=='p'&&o.ord!=='m') delete o.ord;
     return ch; }
   /* the offer made by v129/v130 (one list, no register) becomes offer no. 1 */
   function ensure(){ var x=window.EXTRAS; if(!x||typeof x!=='object') return; var ch=false;
@@ -17375,10 +17393,13 @@ select.rm-locked{opacity:.55;pointer-events:none;background:#EEF2EF}
     if(x.offers.__ok) return;
     if(x.offers.some(function(o){ return !o||typeof o!=='object'; })) x.offers=x.offers.filter(function(o){ return o&&typeof o==='object'; });
     var top=0; x.offers.forEach(function(o){ if(o.no>top) top=o.no; });
-    x.offers.forEach(function(o){ if(!(o.no>0)){ o.no=++top; ch=true; } if(heal(o)) ch=true; });
+    x.offers.forEach(function(o){ if(!(o.no>0)){ o.no=++top; ch=true; } if(heal(o)) ch=true;
+      if(!o.minus){ o.minus=minus(o); ch=true; } if(!o.ord){ o.ord='m'; ch=true; }          /* written into the record, so a later change of the usual minus never alters an old offer */
+      if(stillOpen(o)&&lacks(o)){ freeze(o,false); ch=true; } });
     try{ Object.defineProperty(x.offers,'__ok',{value:1,enumerable:false,configurable:true}); }catch(e){}
     if(ch) persist(); }
   function runsOn(o,d){ return !!o&&(!o.from||o.from<=d)&&(!o.until||d<=o.until); }
+  function stillOpen(o){ return !o||!o.until||o.until>=today(); }          /* running or not started yet */
   /* the offer that covers a day (the day a voucher is issued); if two overlap, the one launched last */
   function active(d){ var L=all().filter(function(o){ return runsOn(o,d); }).sort(function(a,b){ return String(b.from||'').localeCompare(String(a.from||''))||(b.no-a.no); }); return L[0]||null; }
   function listRow(o,city,name){ if(!o) return null; var L=(city==='makkah'?o.mk:o.md)||[], ks=names(name); if(!ks.length) return null;
@@ -17403,12 +17424,30 @@ select.rm-locked{opacity:.55;pointer-events:none;background:#EEF2EF}
     for(var d=sp.f, g=0; d<=sp.t&&g<800; d=addD(d,1), g++){ var r=sheetRate(city,name,d), k=r?[r.s,r.q,r.t3,r.d,r.r].join('|'):'x';
       if(last&&last.k===k) last.t=d; else { last={k:k,f:d,t:d,s:r?r.s:0,q:r?r.q:0,t3:r?r.t3:0,d:r?r.d:0,r:r?r.r:0,none:!r}; out.push(last); } }
     return out.map(function(x){ var y={f:x.f,t:x.t,s:x.s,q:x.q,t3:x.t3,d:x.d,r:x.r}; if(x.none) y.none=1; return y; }); }
-  /* keep today's rates inside the offer. With onlyMissing, hotels that already have their rates kept are left alone. */
-  function keptSegs(R,ck,name){ var L=R&&R[ck]; if(!L||typeof L!=='object') return null;
-    if(!Array.isArray(L)) return (Array.isArray(L[name])&&L[name].length)?L[name]:null;
-    for(var i=0;i<L.length;i++){ if(L[i]&&L[i].n===name&&Array.isArray(L[i].g)&&L[i].g.length) return L[i].g; } return null; }
-  function freeze(o,everything){ var old=everything?null:(o.rates||null), R={at:(old&&old.at)||today(),mk:[],md:[]};
-    [['makkah','mk'],['madinah','md']].forEach(function(c){ R[c[1]]=(o[c[1]]||[]).map(function(h){ return {n:h.n,g:keptSegs(old,c[1],h.n)||rateSegs(o,c[0],h.n)}; }); });
+  /* the hotels of Hotel rates, and the hotels one can pick for an offer: its own list first, then the others */
+  function sheetHotels(city){ var out=[], seen={}, srcs=[(typeof PACKAGES!=='undefined'&&PACKAGES)||window.PACKAGES||[],(window.DZDATA&&window.DZDATA.packages)||[]];
+    srcs.forEach(function(S){ (S||[]).forEach(function(p){ if(!p||p.enabled===false) return; ((city==='makkah'?p.makkahHotels:p.madinahHotels)||[]).forEach(function(h){ var k=h&&key(h.name); if(k&&!seen[k]){ seen[k]=1; out.push(String(h.name).trim()); } }); }); }); return out; }
+  function hotelsFor(o,city){ var ck=city==='makkah'?'mk':'md', out=[], seen={};
+    function add(n,on){ var ks=names(n); if(!ks.length||ks.some(function(k){ return seen[k]; })) return; ks.forEach(function(k){ seen[k]=1; }); out.push({n:n,on:on}); }
+    ((o&&o[ck])||[]).forEach(function(h){ add(h.n,1); });
+    ((o&&o.rates&&Array.isArray(o.rates[ck])&&o.rates[ck])||[]).forEach(function(e){ if(e&&e.n) add(e.n,0); });
+    sheetHotels(city).forEach(function(n){ add(n,0); }); return out; }
+  /* keep today's rates inside the offer. Hotel names are VALUES in a list, never keys. Unless "everything" is asked,
+     a hotel whose rates are already kept is left alone; one added on a later day carries that day (a). */
+  function keptEntry(R,ck,name){ var L=R&&R[ck], i, ks; if(!Array.isArray(L)) return null;
+    for(i=0;i<L.length;i++){ if(L[i]&&L[i].n===name&&Array.isArray(L[i].g)&&L[i].g.length) return L[i]; }
+    ks=names(name); for(i=0;i<L.length;i++){ if(L[i]&&Array.isArray(L[i].g)&&L[i].g.length&&names(L[i].n).some(function(k){ return ks.indexOf(k)>=0; })) return L[i]; } return null; }
+  function keptSegs(R,ck,name){ var e=keptEntry(R,ck,name); return e?e.g:null; }
+  function lacks(o){ if(!span(o).f) return false; if(!o.rates) return true;
+    return [['makkah','mk'],['madinah','md']].some(function(c){ return hotelsFor(o,c[0]).some(function(h){ return !keptEntry(o.rates,c[1],h.n); }); }); }
+  function freeze(o,everything){ var old=everything?null:(o.rates||null), td=today(), R={at:(old&&old.at)||td,mk:[],md:[]};
+    [['makkah','mk'],['madinah','md']].forEach(function(c){ var seen={};
+      function add(n){ var ks=names(n); if(!ks.length||ks.some(function(k){ return seen[k]; })) return; ks.forEach(function(k){ seen[k]=1; });
+        var e=keptEntry(old,c[1],n); if(e){ R[c[1]].push(e); return; }
+        var g=rateSegs(o,c[0],n); if(!g.length) return; var ne={n:n,g:g}; if(R.at!==td) ne.a=td; R[c[1]].push(ne); }
+      (o[c[1]]||[]).forEach(function(h){ add(h.n); });
+      if(old&&Array.isArray(old[c[1]])) old[c[1]].forEach(function(e){ if(e&&e.n) add(e.n); });
+      if(stillOpen(o)) sheetHotels(c[0]).forEach(add); });
     o.rates=R; return o; }
   function nightRate(o,city,hotelN,iso){ var segs=keptSegs(o.rates,city==='makkah'?'mk':'md',hotelN);
     if(segs){ for(var i=0;i<segs.length;i++){ if(iso>=segs[i].f&&iso<=segs[i].t) return segs[i].none?null:segs[i]; } }
@@ -17514,111 +17553,160 @@ select.rm-locked{opacity:.55;pointer-events:none;background:#EEF2EF}
         '<div class="ob-how">The discount is taken off the hotel rate of each night, never more than the supplier gives for that hotel and night. Visa, ziyarat, PSF and ticket are not discounted. On 20 Dec and 10 Jan (the edge of two date ranges) the smaller discount is used. This box is for the admin only; it is not on the downloaded sheet.</div>'; }
     var m=bx.querySelector('[data-t="msg"]'), tb=bx.querySelector('[data-t="tbl"]'); if(m.__h!==msg){ m.innerHTML=msg; m.__h=msg; } if(tb.__h!==tbl){ tb.innerHTML=tbl; tb.__h=tbl; } }
 
-  /* ================= SUPPLIER OFFERS: the register and the rate check ================= */
-  var DK={sel:'',draft:null,vdate:'',city:'makkah',hotel:'',ci:'',n:''};
+  /* ================= SUPPLIER OFFERS: the register and the booking check ================= */
+  var DK={sel:'',draft:null,vdate:'',ci:'',legs:[{c:'makkah',h:'',n:''},{c:'madinah',h:'',n:''},{c:'makkah',h:'',n:''}]};
+  var TY=['s','q','t3','d','r'];
   function chosen(){ if(DK.sel==='draft') return DK.draft; var L=all(); for(var i=0;i<L.length;i++){ if(String(L[i].no)===String(DK.sel)) return L[i]; } return null; }
-  function status(o){ var td=today(); if(!o) return ''; if(DK.sel==='draft') return 'not saved yet'; if(o.until&&o.until<td) return 'ended '+dl(o.until); if(o.from&&o.from>td) return 'starts '+dl(o.from); return 'running now'; }
+  function lastOffer(){ return all().slice().sort(function(a,b){ return b.no-a.no; })[0]||null; }
+  /* a voucher date with no offer: today's Hotel rates and the usual minus, no offer % */
+  function plain(){ var l=lastOffer(); return {no:0,title:'',from:'',until:'',slabs:[],mk:[],md:[],minus:minus(l),ord:ordOf(l)}; }
+  function status(o){ var td=today(); if(DK.sel==='draft') return 'not saved yet'; if(!o) return 'no offer'; if(o.until&&o.until<td) return 'ended '+dl(o.until); if(o.from&&o.from>td) return 'starts '+dl(o.from); return 'running now'; }
   function optText(o){ return label(o)+(o.title?' · '+o.title:'')+' · vouchers '+(o.from?ds(o.from):'?')+' to '+(o.until?dl(o.until):'?'); }
+
+  /* ---------- what the office pays: the offer % and its own minus, both taken off ---------- */
+  function minus(o){ var m=(o&&o.minus)||{}, s=parseFloat(m.s), r=parseFloat(m.r); return {s:(isFinite(s)&&s>=0)?s:6,r:(isFinite(r)&&r>=0)?r:24}; }
+  function ordOf(o){ return (o&&o.ord==='p')?'p':'m'; }                    /* m: minus first, then the offer %   p: the offer % first, then the minus */
+  function net(x,p,m,od){ if(!(x>0)) return null; return Math.max(0,od==='p'?(x*(1-p/100)-m):((x-m)*(1-p/100))); }
+  function pay(o,r,p){ if(!r) return null; var M=minus(o), od=ordOf(o), a={s:net(r.s,p,M.s,od),r:net(r.r,p,M.r,od)};
+    [['q',4],['t3',3],['d',2]].forEach(function(t){ a[t[0]]=(r.r>0)?a.r/t[1]:net(r[t[0]],p,M.r/t[1],od); }); return a; }
+  function sheetPP(r){ return {s:r.s>0?r.s:null,r:r.r>0?r.r:null,q:r.r>0?r.r/4:(r.q>0?r.q:null),t3:r.r>0?r.r/3:(r.t3>0?r.t3:null),d:r.r>0?r.r/2:(r.d>0?r.d:null)}; }
+  function countedAs(o){ var M=minus(o); return (ordOf(o)==='p'?'sheet rate − offer %, then − your minus':'sheet rate − your minus, then − offer %')+'. Your minus is '+f2(M.s)+' per person in sharing and '+f2(M.r)+' per room, per night'; }
+
+  /* one booking: up to three stays in a row, night by night */
+  function booking(o){ var B={rows:[],n:0,pay:{s:0,q:0,t3:0,d:0,r:0},sheet:{s:0,q:0,t3:0,d:0,r:0},ok:{s:true,q:true,t3:true,d:true,r:true},miss:0,live:false,later:[],need:[],from:DK.ci,to:DK.ci};
+    if(!isIso(DK.ci)) return B; var d=DK.ci;
+    DK.legs.forEach(function(L,i){ var n=Math.max(0,Math.min(90,parseInt(L.n,10)||0)); if(!n) return; if(!L.h){ B.need.push(i+1); d=addD(d,n); B.n+=n; return; }
+      var e=keptEntry(o.rates,L.c==='makkah'?'mk':'md',L.h); if(e&&e.a&&o.rates&&e.a!==o.rates.at) B.later.push(L.h+': '+dl(e.a));
+      groups(o,L.c,L.h,d,addD(d,n-1)).forEach(function(g){ var a=pay(o,g.r,g.pc), sh=g.r?sheetPP(g.r):null;
+        B.rows.push({leg:i+1,c:L.c,h:L.h,f:g.f,t:g.t,n:g.n,pc:g.pc,r:g.r,a:a});
+        if(!g.r){ B.miss+=g.n; TY.forEach(function(k){ B.ok[k]=false; }); return; } if(g.r.live) B.live=true;
+        TY.forEach(function(k){ if(a[k]==null||sh[k]==null) B.ok[k]=false; else { B.pay[k]+=a[k]*g.n; B.sheet[k]+=sh[k]*g.n; } }); });
+      d=addD(d,n); B.n+=n; });
+    B.to=d; return B; }
+  function two(x,y){ return (x>0&&y!=null)?f2(x)+' <span class="of-arrow">→</span> <b>'+f2(y)+'</b>':'—'; }
+  function resultHtml(o){ var O=o||plain(), B=booking(O), h='', a=isIso(DK.vdate)?active(DK.vdate):null, full, T=[['s','Sharing'],['q','Quad'],['t3','Triple'],['d','Double']];
+    if(DK.sel==='draft') h+='<div class="ob-info">You are checking the new offer. It is not saved yet.</div>';
+    else if(!isIso(DK.vdate)) h+='<div class="ob-info">Enter the voucher date.</div>';
+    else if(o&&a&&a.no===o.no) h+='<div class="ob-info ok">A voucher issued on '+dl(DK.vdate)+' falls under '+E(label(o))+(o.title?' ('+E(o.title)+')':'')+'.</div>';
+    else if(o) h+='<div class="ob-err">A voucher issued on '+dl(DK.vdate)+' does not fall under '+E(label(o))+'. You are looking at '+E(label(o))+' anyway.</div>';
+    else h+='<div class="ob-err">No offer was running on '+dl(DK.vdate)+'. The result is the normal rate with your minus only.</div>';
+    if(!isIso(DK.ci)) return h+'<div class="ob-info">Enter the check-in date, then the hotel and the nights of each stay.</div>';
+    if(B.need.length) h+='<div class="ob-err">Choose the hotel for stay '+B.need.join(' and ')+'.</div>';
+    if(!B.rows.length) return h+(B.need.length?'':'<div class="ob-info">Choose the hotel and type the nights of stay 1. Stays 2 and 3 are optional.</div>');
+    full=!B.need.length;
+    h+='<div class="of-res"><div class="of-res-h"><b>You pay the supplier · '+ds(B.from)+' → '+dl(B.to)+' · '+B.n+' night'+(B.n===1?'':'s')+'</b><span>'+(O.no?E(label(O))+' · offer % and your minus taken off':(DK.sel==='draft'?'new offer · offer % and your minus taken off':'no offer · your minus taken off'))+'</span></div>'+
+      '<div class="of-tiles">'+T.map(function(t){ var ok=B.ok[t[0]]&&full; return '<div class="of-tile" data-ty="'+t[0]+'"><small>'+t[1]+'</small><b>'+(ok?f2(B.pay[t[0]]):'—')+'</b><i>'+(ok?'SAR per person · sheet '+f2(B.sheet[t[0]]):(full?'not available for these nights':'choose every hotel first'))+'</i></div>'; }).join('')+'</div>'+
+      '<table class="of-t"><tr><th>Nights of</th><th>Hotel</th><th>Nights</th><th>Offer</th><th>Sharing, per night<small>sheet → you pay</small></th><th>Room, per night<small>sheet → you pay</small></th></tr>'+
+      B.rows.map(function(r){ return '<tr><td>'+(r.f===r.t?ds(r.f):ds(r.f)+' – '+ds(r.t))+'</td><td><b>'+E(r.h)+'</b> · '+(r.c==='makkah'?'Makkah':'Madinah')+'</td><td>'+r.n+'</td><td><b>'+pc(r.pc)+'</b></td>'+(r.r?'<td>'+two(r.r.s,r.a.s)+'</td><td>'+two(r.r.r,r.a.r)+'</td>':'<td colspan="2" style="color:#B03A2E">no rate found in Hotel rates for these nights</td>')+'</tr>'; }).join('')+
+      '<tr class="of-tot"><td>Total</td><td></td><td>'+B.n+'</td><td></td><td>'+((B.ok.s&&full)?two(B.sheet.s,B.pay.s):'—')+'</td><td>'+((B.ok.r&&full)?two(B.sheet.r,B.pay.r):'—')+'</td></tr></table>'+
+      '<div class="ob-how">Counted as: '+countedAs(O)+'. Quad, triple and double per person are the room ÷ 4, 3 and 2.'+
+        ((O.no&&O.rates&&O.rates.at&&!B.live)?' Sheet rates are the ones kept with '+E(label(O))+' on '+dl(O.rates.at)+(B.later.length?' ('+E(B.later.join(', '))+')':'')+'.':'')+
+        (B.live?' <b style="color:#B03A2E">Some sheet rates were read from Hotel rates today, because they were not kept with an offer.</b>':'')+
+        (B.miss?' <b style="color:#B03A2E">'+B.miss+' night(s) have no rate in Hotel rates and are not in the totals.</b>':'')+'</div></div>';
+    return h; }
+
   function openDesk(){ if(!admin()){ say('Supplier offers are for the admin only','err'); return; } ensure();
     var ov=$('of-ov'); if(!ov){ ov=document.createElement('div'); ov.id='of-ov'; document.body.appendChild(ov);
-      ov.innerHTML='<div id="of-box"><div class="of-hd"><div><b>📒 Supplier offers</b><small>Every offer is kept here with its number and its dates, so its rates can be looked up later. Only the admin sees this.</small></div><button type="button" class="btn btn-sm" data-act="close">✕ Close</button></div>'+
+      ov.innerHTML='<div id="of-box"><div class="of-hd"><div><b>📒 Supplier offers</b><small>Type the voucher date and the stay. The screen shows what you pay the supplier. Only the admin sees this.</small></div><button type="button" class="btn btn-sm" data-act="close">✕ Close</button></div>'+
         '<div class="of-bar"><div style="flex:1;min-width:300px"><label>Offer</label><select data-k="sel"></select></div><span class="ob-chip" data-t="status"></span>'+
-          '<button type="button" class="btn btn-sm" data-act="new">＋ New offer</button><label class="btn btn-sm" style="cursor:pointer;margin:0">Load file<input type="file" accept=".json,application/json" data-e="file" style="display:none"></label><button type="button" class="btn btn-sm" data-act="print">🖨 Print this offer</button><button type="button" class="btn btn-sm" data-act="del">Delete</button></div>'+
-        '<h4>1. Check a rate</h4><div class="of-grid"><div><label>Voucher date (the day it was issued)</label><input type="date" data-k="vdate"></div><div><label>City</label><select data-k="city"><option value="makkah">Makkah</option><option value="madinah">Madinah</option></select></div><div><label>Hotel</label><select data-k="hotel"></select></div><div><label>Check-in (optional)</label><input type="date" data-k="ci"></div><div><label>Nights (optional)</label><input type="number" min="0" max="90" data-k="n" placeholder="0"></div></div><div data-t="check"></div>'+
-        '<h4>2. All hotels on this offer</h4><div data-t="alltbl"></div>'+
-        '<details data-t="ed"><summary>3. Offer details: title, dates and the discount list</summary><div class="ob-ed" data-t="edbody"></div></details></div>';
+          '<button type="button" class="btn btn-sm" data-act="new">＋ New offer</button><label class="btn btn-sm" style="cursor:pointer;margin:0">Load file<input type="file" accept=".json,application/json" data-e="file" style="display:none"></label><button type="button" class="btn btn-sm" data-act="print">🖨 Print this offer</button><button type="button" class="btn btn-sm" data-act="del" style="display:none">Discard this draft</button></div>'+
+        '<h4>Check a booking</h4><div class="of-bk"><div class="of-two"><div><label>Voucher date (the day it was issued)</label><input type="date" data-k="vdate"></div><div><label>Check-in date</label><input type="date" data-k="ci"></div></div>'+
+          '<div class="of-legs"><div class="of-leg of-leg-h"><span></span><span>City</span><span>Hotel</span><span>Nights</span></div>'+[0,1,2].map(function(i){ return '<div class="of-leg" data-leg="'+i+'"><b>Stay '+(i+1)+'</b><select data-l="c" aria-label="City of stay '+(i+1)+'"><option value="makkah">Makkah</option><option value="madinah">Madinah</option></select><select data-l="h" aria-label="Hotel of stay '+(i+1)+'"></select><input type="number" min="0" max="90" data-l="n" placeholder="nights" aria-label="Nights of stay '+(i+1)+'"></div>'; }).join('')+'</div></div>'+
+        '<div data-t="check"></div>'+
+        '<div data-t="folds"><details data-t="all"><summary>All hotels on this offer</summary><div data-t="alltbl"></div></details>'+
+        '<details data-t="ed"><summary>Offer details: dates, your minus and the discount list</summary><div class="ob-ed" data-t="edbody"></div></details></div></div>';
       ov.addEventListener('click',deskClick);
+      ov.addEventListener('input',function(ev){ var t=ev.target; if(t&&t.getAttribute&&t.getAttribute('data-l')==='n') onLeg(t); });
       ov.addEventListener('change',function(ev){ var t=ev.target; if(!t||!t.getAttribute) return;
         if(t.getAttribute('data-e')==='file'){ if(t.files&&t.files[0]) loadFile(t); return; }
+        if(t.getAttribute('data-l')){ onLeg(t); return; }
         var k=t.getAttribute('data-k'); if(!k) return;
         if(t.type==='date'&&!t.value&&t._twin&&document.activeElement===t._twin) return;
-        if(k==='sel'){ DK.sel=t.value; DK.hotel=''; drawDesk(true); return; }
-        if(k==='vdate'){ DK.vdate=t.value; if(isIso(DK.vdate)){ var a=active(DK.vdate); if(a&&String(a.no)!==String(DK.sel)){ DK.sel=String(a.no); DK.hotel=''; drawDesk(true); return; } } drawDesk(); return; }
-        if(k==='city'){ DK.city=t.value; DK.hotel=''; drawDesk(); return; }
+        if(k==='sel'){ DK.sel=t.value; var o=chosen(); if(o&&DK.sel!=='draft'&&o.from&&!(isIso(DK.vdate)&&runsOn(o,DK.vdate))) DK.vdate=o.from; drawDesk(true); return; }
+        if(k==='vdate'){ DK.vdate=t.value; if(isIso(DK.vdate)&&DK.sel!=='draft'){ var a=active(DK.vdate); DK.sel=a?String(a.no):''; } drawDesk(true); return; }
         DK[k]=t.value; drawDesk(); });
       ov.querySelector('[data-t="ed"]').addEventListener('toggle',function(){ if(this.open) drawEditor(); });
+      ov.querySelector('[data-t="all"]').addEventListener('toggle',function(){ if(this.open) drawDesk(); });
       try{ if(typeof enhanceDates==='function') enhanceDates(ov); }catch(e){} }
-    if(!chosen()){ var a=active(today())||all().slice().sort(function(x,y){ return y.no-x.no; })[0]; DK.sel=a?String(a.no):''; }
+    if(!isIso(DK.vdate)) DK.vdate=today();
+    if(!chosen()){ var a=active(DK.vdate); DK.sel=a?String(a.no):''; }
     ov.style.display='flex'; drawDesk(true); }
   function closeDesk(){ var ov=$('of-ov'); if(ov) ov.style.display='none'; redraw(); }
+  function onLeg(t){ var row=t.closest&&t.closest('[data-leg]'); if(!row) return; var L=DK.legs[parseInt(row.getAttribute('data-leg'),10)], k=t.getAttribute('data-l'); if(!L) return;
+    if(k==='c'){ L.c=t.value; L.h=''; } else if(k==='h') L.h=t.value; else L.n=t.value; drawDesk(); }
   function put(ov,k,v){ var i=ov.querySelector('[data-k="'+k+'"]'), act=document.activeElement; if(!i||i===act||(i._twin&&i._twin===act)) return; v=(v==null?'':String(v)); if(i.value!==v) i.value=v; if(i._twin&&typeof _tdSync==='function') _tdSync(i); }
-  function rateCells(r,p){ var a=ppAfter(r,p); if(!r) return '<td colspan="7" style="color:#B03A2E">no rate found in Hotel rates for these nights</td>';
-    function two(x,y){ return (x>0)?f2(x)+' <span class="of-arrow">→</span> <b>'+f2(y)+'</b>':'—'; }
-    return '<td>'+two(r.s,a.s)+'</td><td>'+two(r.r,a.r)+'</td><td>'+(a.q!=null?f2(a.q):'—')+'</td><td>'+(a.t3!=null?f2(a.t3):'—')+'</td><td>'+(a.d!=null?f2(a.d):'—')+'</td>'; }
-  function hotelTable(o,city,name){ var sp=span(o), G=groups(o,city,name,sp.f,sp.t), live=G.some(function(g){ return g.r&&g.r.live; });
-    return '<table class="of-t"><tr><th>Stay nights</th><th>Nights</th><th>Offer</th><th>Sharing (per person)<small>sheet → after offer</small></th><th>Room (whole room)<small>sheet → after offer</small></th><th>Quad pp</th><th>Triple pp</th><th>Double pp</th></tr>'+
-      G.map(function(g){ return '<tr><td>'+(g.f===g.t?ds(g.f):ds(g.f)+' – '+ds(g.t))+'</td><td>'+g.n+'</td><td><b>'+pc(g.pc)+'</b></td>'+rateCells(g.r,g.pc)+'</tr>'; }).join('')+'</table>'+
-      '<div class="ob-how">Rates are SAR per night'+(o.rates&&o.rates.at&&!live?', as they stood in Hotel rates on '+dl(o.rates.at)+' (kept with this offer)':', read from Hotel rates now')+'. Quad, triple and double per person are the room after the offer ÷ 4, 3 and 2. Your own usual minus is not included.</div>'; }
-  function stayTable(o,city,name,ci,n){ var G=groups(o,city,name,ci,addD(ci,n-1)), T={s:0,sa:0,r:0,ra:0,q:0,t3:0,d:0,miss:0};
-    G.forEach(function(g){ if(!g.r){ T.miss+=g.n; return; } var a=ppAfter(g.r,g.pc); T.s+=g.r.s*g.n; T.sa+=(a.s||0)*g.n; T.r+=g.r.r*g.n; T.ra+=(a.r||0)*g.n; T.q+=(a.q||0)*g.n; T.t3+=(a.t3||0)*g.n; T.d+=(a.d||0)*g.n; });
-    return '<div class="of-stay"><b>This stay: '+ds(ci)+' to '+dl(addD(ci,n))+' · '+n+' night'+(n===1?'':'s')+'</b>'+
-      '<table class="of-t"><tr><th>Nights</th><th>Count</th><th>Offer</th><th>Sharing<small>sheet → after</small></th><th>Room<small>sheet → after</small></th><th>Quad pp</th><th>Triple pp</th><th>Double pp</th></tr>'+
-      G.map(function(g){ return '<tr><td>'+(g.f===g.t?ds(g.f):ds(g.f)+' – '+ds(g.t))+'</td><td>'+g.n+'</td><td><b>'+pc(g.pc)+'</b></td>'+rateCells(g.r,g.pc)+'</tr>'; }).join('')+
-      '<tr class="of-tot"><td>Total for the stay</td><td>'+n+'</td><td></td><td>'+f2(T.s)+' <span class="of-arrow">→</span> <b>'+f2(T.sa)+'</b></td><td>'+(T.r>0?f2(T.r)+' <span class="of-arrow">→</span> <b>'+f2(T.ra)+'</b>':'—')+'</td><td><b>'+f2(T.q)+'</b></td><td><b>'+f2(T.t3)+'</b></td><td><b>'+f2(T.d)+'</b></td></tr></table>'+
-      '<div class="ob-how">Sharing: the offer saves '+f2(T.s-T.sa)+' SAR per person on this stay.'+(T.r>0?' Whole room: it saves '+f2(T.r-T.ra)+' SAR.':'')+(T.miss?' <b style="color:#B03A2E">'+T.miss+' night(s) have no rate in Hotel rates and are not in the total.</b>':'')+'</div></div>'; }
-  /* one line per hotel: the middle of every stay range (the edge nights are in the hotel's own table) */
-  function allTable(o,forPrint){ function side(city,keyL,title){ var L=o[keyL]||[]; if(!L.length) return '';
+  /* one line per hotel: the middle of every stay range (the edge nights are in the booking check) */
+  function allTable(o){ function side(city,keyL,title){ var L=o[keyL]||[]; if(!L.length) return '';
       return '<h5>'+title+'</h5><table class="of-t"><tr><th rowspan="2">Hotel</th>'+o.slabs.map(function(s){ return '<th colspan="3">'+ds(s.f)+' – '+dl(s.t)+'</th>'; }).join('')+'</tr><tr>'+o.slabs.map(function(){ return '<th>Offer</th><th>Sharing</th><th>Room</th>'; }).join('')+'</tr>'+
         L.map(function(h){ return '<tr><td><b>'+E(h.n)+'</b></td>'+o.slabs.map(function(s){ var len=Math.round((new Date(s.t+'T00:00:00Z')-new Date(s.f+'T00:00:00Z'))/DAY)+1, f=len>=3?addD(s.f,1):s.f, t=len>=3?addD(s.t,-1):s.t, G=groups(o,city,h.n,f,t), g=G[0], star=G.length>1?'*':'';
-            if(!g) return '<td>—</td><td>—</td><td>—</td>'; var a=ppAfter(g.r,g.pc);
+            if(!g) return '<td>—</td><td>—</td><td>—</td>'; var a=pay(o,g.r,g.pc);
             return '<td><b>'+pc(g.pc)+'</b>'+star+'</td><td>'+(g.r&&g.r.s>0?f2(g.r.s)+' → <b>'+f2(a.s)+'</b>':'—')+'</td><td>'+(g.r&&g.r.r>0?f2(g.r.r)+' → <b>'+f2(a.r)+'</b>':'—')+'</td>'; }).join('')+'</tr>'; }).join('')+'</table>'; }
-    return side('makkah','mk','Makkah hotels')+side('madinah','md','Madinah hotels')+'<div class="ob-how">SAR per night: sheet rate → after the offer. On the first and last night of a range (20 Dec, 10 Jan) the smaller discount applies; pick the hotel above to see those nights. * the rate changes inside this range; pick the hotel to see every part.</div>'; }
-  function drawDesk(full){ var ov=$('of-ov'); if(!ov||ov.style.display==='none') return; var o=chosen(), L=all().slice().sort(function(a,b){ return b.no-a.no; });
-    var sel=ov.querySelector('[data-k="sel"]'), oh=(DK.draft?'<option value="draft">New offer (not saved yet)</option>':'')+L.map(function(x){ return '<option value="'+x.no+'">'+E(optText(x))+'</option>'; }).join('')||'<option value="">— no offer saved —</option>';
-    if(sel.__h!==oh){ sel.innerHTML=oh; sel.__h=oh; } if(sel!==document.activeElement) sel.value=DK.sel;
-    var st=ov.querySelector('[data-t="status"]'), s=status(o); st.textContent=s||'no offer'; st.className='ob-chip'+((/running/.test(s))?'':' bad');
-    var hs=ov.querySelector('[data-k="hotel"]'), list=o?((DK.city==='makkah'?o.mk:o.md)||[]):[], hh='<option value="">— choose a hotel —</option>'+list.map(function(h){ return '<option value="'+E(h.n)+'">'+E(h.n)+'</option>'; }).join('');
-    if(hs.__h!==hh){ hs.innerHTML=hh; hs.__h=hh; } if(hs!==document.activeElement) hs.value=DK.hotel;
-    put(ov,'vdate',DK.vdate); put(ov,'city',DK.city); put(ov,'ci',DK.ci); put(ov,'n',DK.n);
-    var chk='', n=parseInt(DK.n)||0;
-    if(!o) chk='<div class="ob-info">No offer is saved yet. Press "Load file" and choose the offer file, or press "New offer".</div>';
-    else { if(isIso(DK.vdate)){ var a=active(DK.vdate); chk+=a?'<div class="ob-info" style="background:#EAF4EE;border-color:#BFDCCB;color:#17693F">A voucher issued on '+dl(DK.vdate)+' falls under '+E(label(a))+(a.title?' ('+E(a.title)+')':'')+'.'+(String(a.no)!==String(DK.sel)?' You are looking at a different offer.':'')+'</div>':'<div class="ob-err">No offer was running on '+dl(DK.vdate)+', so a voucher issued that day gets no offer discount.</div>'; }
-      if(!DK.hotel) chk+='<div class="ob-info">Choose a hotel to see all its rates on this offer.</div>';
-      else { chk+=hotelTable(o,DK.city,DK.hotel); if(isIso(DK.ci)&&n>0) chk+=stayTable(o,DK.city,DK.hotel,DK.ci,Math.min(n,90)); } }
-    var c=ov.querySelector('[data-t="check"]'); if(c.__h!==chk){ c.innerHTML=chk; c.__h=chk; }
-    var at=o?allTable(o):''; var ae=ov.querySelector('[data-t="alltbl"]'); if(ae.__h!==at){ ae.innerHTML=at; ae.__h=at; }
-    if(full){ var d=ov.querySelector('[data-t="ed"]'); if(DK.sel==='draft') d.open=true; if(d.open) drawEditor(); } }
+    return side('makkah','mk','Makkah hotels')+side('madinah','md','Madinah hotels')+'<div class="ob-how">SAR per night: sheet rate → what you pay. Counted as: '+countedAs(o)+'. On the first and last night of a range (20 Dec, 10 Jan) the smaller discount applies; the booking check counts those nights exactly. * the rate changes inside this range.</div>'; }
+  function drawDesk(full){ var ov=$('of-ov'); if(!ov||ov.style.display==='none') return; var o=chosen(), L=all().slice().sort(function(a,b){ return b.no-a.no; }), act=document.activeElement;
+    var sel=ov.querySelector('[data-k="sel"]'), oh=(DK.draft?'<option value="draft">New offer (not saved yet)</option>':'')+L.map(function(x){ return '<option value="'+x.no+'">'+E(optText(x))+'</option>'; }).join('')+'<option value="">'+(L.length?'No offer (normal rates)':'— no offer saved —')+'</option>';
+    if(sel.__h!==oh){ sel.innerHTML=oh; sel.__h=oh; } if(sel!==act) sel.value=DK.sel;
+    var st=ov.querySelector('[data-t="status"]'), s=status(o); st.textContent=s; st.className='ob-chip'+((/running/.test(s))?'':' bad');
+    ov.querySelector('[data-act="del"]').style.display=(DK.sel==='draft')?'':'none';
+    ov.querySelector('[data-act="print"]').style.display=(o&&DK.sel!=='draft')?'':'none';
+    put(ov,'vdate',DK.vdate); put(ov,'ci',DK.ci);
+    var base=o||plain();
+    DK.legs.forEach(function(Lg,i){ var row=ov.querySelector('[data-leg="'+i+'"]'); if(!row) return; var cs=row.querySelector('[data-l="c"]'), hs=row.querySelector('[data-l="h"]'), ns=row.querySelector('[data-l="n"]');
+      var list=hotelsFor(base,Lg.c), hh='<option value="">— choose the hotel —</option>'+list.map(function(h){ return '<option value="'+E(h.n)+'">'+E(h.n)+((o&&!h.on)?' · not on this offer':'')+'</option>'; }).join('');
+      if(hs.__h!==hh){ hs.innerHTML=hh; hs.__h=hh; }
+      if(Lg.h&&!list.some(function(h){ return h.n===Lg.h; })){ var ks=names(Lg.h), m=list.filter(function(h){ return names(h.n).some(function(k){ return ks.indexOf(k)>=0; }); })[0]; Lg.h=m?m.n:''; }
+      if(cs!==act) cs.value=Lg.c; if(hs!==act) hs.value=Lg.h; if(ns!==act&&ns.value!==String(Lg.n)) ns.value=Lg.n; });
+    var chk=resultHtml(o), c=ov.querySelector('[data-t="check"]'); if(c.__h!==chk){ c.innerHTML=chk; c.__h=chk; }
+    var folds=ov.querySelector('[data-t="folds"]'), al=ov.querySelector('[data-t="all"]'), d=ov.querySelector('[data-t="ed"]'); folds.style.display=o?'':'none';
+    var at=(o&&al.open)?allTable(o):'', ae=ov.querySelector('[data-t="alltbl"]'); if(ae.__h!==at){ ae.innerHTML=at; ae.__h=at; }
+    if(full){ if(DK.sel==='draft') d.open=true; if(d.open&&o) drawEditor(); } }
   function drawEditor(){ var ov=$('of-ov'); if(!ov) return; var bd=ov.querySelector('[data-t="edbody"]'), o=chosen();
     if(!o){ bd.innerHTML='<div class="ob-how">No offer selected.</div>'; return; }
+    var M=minus(o), od=ordOf(o), ended=(DK.sel!=='draft'&&!stillOpen(o));
     function tab(city,list,title){ var L=list.concat([{n:'',d:[]},{n:'',d:[]}]);
       return '<h5>'+title+'</h5><table data-city="'+city+'"><tr><th>Hotel name (as in Hotel rates)</th>'+o.slabs.map(function(s,i){ return '<th>Range '+(i+1)+' %</th>'; }).join('')+'</tr>'+
         L.map(function(h){ return '<tr><td><input type="text" data-e="n" value="'+E(h.n)+'" placeholder="add a hotel"></td>'+o.slabs.map(function(s,i){ return '<td class="p"><input type="number" min="0" max="100" step="0.5" data-e="d" data-s="'+i+'" value="'+E(h.n?(parseFloat((h.d||[])[i])||0):'')+'"></td>'; }).join('')+'</tr>'; }).join('')+'</table>'; }
     bd.innerHTML='<div class="ob-row"><div><label>Offer number</label><input type="text" value="'+E(DK.sel==='draft'?'OF-'+('00'+nextNo()).slice(-3)+' (new)':label(o))+'" disabled></div><div style="flex:1;min-width:240px"><label>Title (your own words)</label><input type="text" data-e="title" maxlength="80" value="'+E(o.title||'')+'" placeholder="e.g. 7 days special offer"></div>'+
         '<div><label>Vouchers from (launch day)</label><input type="date" data-e="from" value="'+E(o.from||'')+'"></div><div><label>Vouchers until (last day)</label><input type="date" data-e="until" value="'+E(o.until||'')+'"></div></div>'+
       '<div class="ob-row">'+o.slabs.map(function(s,i){ return '<div><label>Stay range '+(i+1)+' from</label><input type="date" data-e="f" data-s="'+i+'" value="'+E(s.f)+'"></div><div><label>Stay range '+(i+1)+' to</label><input type="date" data-e="t" data-s="'+i+'" value="'+E(s.t)+'"></div>'; }).join('')+'</div>'+
+      '<div class="ob-row"><div><label>Your minus in sharing (SAR per person, per night)</label><input type="number" min="0" step="0.5" data-e="ms" value="'+E(M.s)+'"></div><div><label>Your minus on a room (SAR per room, per night)</label><input type="number" min="0" step="0.5" data-e="mr" value="'+E(M.r)+'"></div>'+
+        '<div style="min-width:290px"><label>How the supplier counts</label><select data-e="ord"><option value="m"'+(od==='m'?' selected':'')+'>First your minus, then the offer %</option><option value="p"'+(od==='p'?' selected':'')+'>First the offer %, then your minus</option></select></div></div>'+
       tab('mk',o.mk||[],'Makkah hotels')+tab('md',o.md||[],'Madinah hotels')+
-      '<div class="ob-row"><button type="button" class="btn btn-sm" data-act="save" style="background:#17693F;color:#fff">Save offer</button><button type="button" class="btn btn-sm" data-act="refresh">Take the rates again from Hotel rates</button></div>'+
-      '<div class="ob-how">'+(o.rates&&o.rates.at?'The hotel rates kept with this offer are the ones of '+dl(o.rates.at)+'. Changing Hotel rates later does not change them, unless you press the button above. ':'')+'This stays in your office data. It is not part of the website file and is never sent to customers or agents.</div>';
+      '<div class="ob-row"><button type="button" class="btn btn-sm" data-act="save" style="background:#17693F;color:#fff">Save offer</button>'+((DK.sel!=='draft'&&!ended)?'<button type="button" class="btn btn-sm" data-act="refresh">Take the rates again from Hotel rates</button>':'')+'</div>'+
+      '<div class="ob-how">'+(o.rates&&o.rates.at?'The hotel rates kept with this offer are the ones of '+dl(o.rates.at)+'. Changing Hotel rates later does not change them'+(ended?'; this offer has ended, so they stay as they are. ':', unless you press the button above. '):'')+'A saved offer cannot be deleted. This stays in your office data. It is not part of the website file and is never sent to customers or agents.</div>';
     try{ if(typeof enhanceDates==='function') enhanceDates(bd); }catch(e){} }
   function readEditor(){ var bd=$('of-ov').querySelector('[data-t="edbody"]'), q=function(s){ return Array.prototype.slice.call(bd.querySelectorAll(s)); }, v=function(s){ var e=bd.querySelector(s); return e?e.value:''; };
     var fs=q('[data-e="f"]'), ts=q('[data-e="t"]'), slabs=fs.map(function(f,i){ return {f:f.value,t:(ts[i]||{}).value||''}; });
     var list=function(city){ return q('table[data-city="'+city+'"] tr').map(function(tr){ var n=tr.querySelector('[data-e="n"]'); if(!n) return null; return {n:n.value,d:Array.prototype.slice.call(tr.querySelectorAll('[data-e="d"]')).map(function(x){ return x.value; })}; }).filter(Boolean); };
-    return {title:v('[data-e="title"]'),from:v('[data-e="from"]'),until:v('[data-e="until"]'),slabs:slabs,mk:list('mk'),md:list('md')}; }
-  function addOffer(o){ var x=window.EXTRAS; if(!x) return null; ensure(); o.no=nextNo(); heal(o); freeze(o,true); x.offers.push(o); persist(); return o; }
+    return {title:v('[data-e="title"]'),from:v('[data-e="from"]'),until:v('[data-e="until"]'),slabs:slabs,mk:list('mk'),md:list('md'),minus:{s:v('[data-e="ms"]'),r:v('[data-e="mr"]')},ord:v('[data-e="ord"]')}; }
+  function addOffer(o){ var x=window.EXTRAS; if(!x) return null; ensure(); var l=lastOffer(); if(!o.minus) o.minus=minus(l); if(!o.ord) o.ord=ordOf(l); o.no=nextNo(); heal(o); freeze(o,true); x.offers.push(o); persist(); return o; }
+  /* offers are a record: nothing here removes a saved one. A restore from an older backup keeps them too. */
+  function keep(list){ var x=window.EXTRAS; if(!x||!Array.isArray(list)) return 0; ensure(); var have={}, add=0; x.offers.forEach(function(o){ have[o.no]=1; });
+    list.forEach(function(o){ if(o&&typeof o==='object'&&o.no>0&&!have[o.no]){ heal(o); x.offers.push(o); have[o.no]=1; add++; } });
+    if(add) x.offers.sort(function(a,b){ return a.no-b.no; }); return add; }
   function deskClick(ev){ var b=ev.target&&ev.target.closest&&ev.target.closest('[data-act]'); if(ev.target&&ev.target.id==='of-ov'){ closeDesk(); return; } if(!b||!admin()) return; var act=b.getAttribute('data-act'), o=chosen();
     if(act==='close') closeDesk();
-    else if(act==='new'){ var base=o||all()[all().length-1]||null;
-      DK.draft={title:'',from:today(),until:'',slabs:base?JSON.parse(JSON.stringify(base.slabs)):[{f:'',t:''},{f:'',t:''},{f:'',t:''}],mk:base?(base.mk||[]).map(function(h){ return {n:h.n,d:base.slabs.map(function(){ return 0; })}; }):[],md:base?(base.md||[]).map(function(h){ return {n:h.n,d:base.slabs.map(function(){ return 0; })}; }):[]};
-      DK.sel='draft'; DK.hotel=''; drawDesk(true); say('Fill in the dates and the discounts, then press Save offer','info'); }
+    else if(act==='new'){ var base=o||lastOffer();
+      DK.draft={title:'',from:today(),until:'',slabs:base?JSON.parse(JSON.stringify(base.slabs)):[{f:'',t:''},{f:'',t:''},{f:'',t:''}],mk:base?(base.mk||[]).map(function(h){ return {n:h.n,d:base.slabs.map(function(){ return 0; })}; }):[],md:base?(base.md||[]).map(function(h){ return {n:h.n,d:base.slabs.map(function(){ return 0; })}; }):[],minus:minus(base),ord:ordOf(base)};
+      DK.sel='draft'; drawDesk(true); say('Fill in the dates and the discounts, then press Save offer','info'); }
     else if(act==='save'){ if(!o) return; var n=norm(readEditor());
       if(!n){ say('Check the offer: every stay range needs a from and a to date, and at least one hotel.','err'); return; }
       if(!n.from||!n.until||n.from>n.until){ say('Enter both voucher dates: the launch day and the last day.','err'); return; }
-      if(DK.sel==='draft'){ var a=addOffer(n); DK.draft=null; DK.sel=String(a.no); say(label(a)+' saved'); }
-      else { o.title=n.title; o.from=n.from; o.until=n.until; o.slabs=n.slabs; o.mk=n.mk; o.md=n.md; freeze(o,false); persist(); say(label(o)+' saved'); }
-      DK.hotel=''; drawDesk(true); redraw(); }
-    else if(act==='refresh'){ if(!o||DK.sel==='draft') return; if(!confirm('Replace the rates kept with '+label(o)+' by the rates that are in Hotel rates today?')) return; freeze(o,true); persist(); drawDesk(true); say('Rates taken again from Hotel rates'); }
-    else if(act==='del'){ if(!o) return; if(DK.sel==='draft'){ DK.draft=null; DK.sel=''; openDesk(); return; }
-      if(!confirm('Delete '+label(o)+' for good? Its discount list and its kept rates will be gone.')) return; var x=window.EXTRAS; x.offers=all().filter(function(z){ return z!==o; }); persist(); DK.sel=''; DK.hotel=''; openDesk(); redraw(); say(label(o)+' deleted'); }
-    else if(act==='print'){ if(o) printOffer(o); } }
+      if(DK.sel==='draft'){ var a=addOffer(n); DK.draft=null; DK.sel=String(a.no); if(!runsOn(a,DK.vdate)) DK.vdate=a.from; say(label(a)+' saved'); }
+      else { o.title=n.title; o.from=n.from; o.until=n.until; o.slabs=n.slabs; o.mk=n.mk; o.md=n.md; o.minus=n.minus||minus(o); o.ord=n.ord||ordOf(o); freeze(o,false); persist(); say(label(o)+' saved'); }
+      drawDesk(true); redraw(); }
+    else if(act==='refresh'){ if(!o||DK.sel==='draft'||!stillOpen(o)) return; if(!confirm('Replace the rates kept with '+label(o)+' by the rates that are in Hotel rates today?')) return; freeze(o,true); persist(); drawDesk(true); say('Rates taken again from Hotel rates'); }
+    else if(act==='del'){ if(DK.sel!=='draft') return; DK.draft=null; DK.sel=''; openDesk(); }
+    else if(act==='print'){ if(o&&DK.sel!=='draft') printOffer(o); } }
   function loadFile(inp){ var f=inp.files[0], rd=new FileReader(); rd.onload=function(){ var o=null; try{ o=norm(JSON.parse(String(rd.result||''))); }catch(e){} inp.value='';
       if(!o){ say('This file is not an offer list.','err'); return; } delete o.no; delete o.rates;
-      if(!o.from||!o.until){ DK.draft=o; if(!o.from) o.from=today(); DK.sel='draft'; DK.hotel=''; drawDesk(true); say('Enter the voucher dates, then press Save offer','info'); return; }
+      if(!o.from||!o.until){ var l=lastOffer(); if(!o.minus) o.minus=minus(l); if(!o.ord) o.ord=ordOf(l); DK.draft=o; if(!o.from) o.from=today(); DK.sel='draft'; drawDesk(true); say('Enter the voucher dates, then press Save offer','info'); return; }
       var same=all().filter(function(z){ return z.from===o.from&&z.until===o.until; })[0];
       if(same){ if(!confirm(label(same)+' already covers vouchers '+dl(o.from)+' to '+dl(o.until)+'. Replace its discount list with this file?')){ return; } same.title=o.title||same.title; same.slabs=o.slabs; same.mk=o.mk; same.md=o.md; freeze(same,false); persist(); DK.sel=String(same.no); say(label(same)+' updated from the file'); }
       else { var a=addOffer(o); DK.sel=String(a.no); say(label(a)+' loaded: '+(a.mk||[]).length+' Makkah and '+(a.md||[]).length+' Madinah hotels'); }
-      DK.hotel=''; drawDesk(true); redraw(); }; rd.readAsText(f); }
+      var c=chosen(); if(c&&c.from&&!runsOn(c,DK.vdate)) DK.vdate=c.from;
+      drawDesk(true); redraw(); }; rd.readAsText(f); }
   function printDoc(o){ return '<!doctype html><html><head><meta charset="utf-8"><title>'+E(label(o))+'</title><style>@page{size:A4 landscape;margin:10mm}body{font-family:Arial,Helvetica,sans-serif;color:#111;font-size:11px}h1{font-size:18px;margin:0 0 2px}h5{font-size:13px;margin:14px 0 5px}p{margin:2px 0 0;color:#444}table{width:100%;border-collapse:collapse}th,td{border:1px solid #bbb;padding:4px 6px;text-align:left}th{background:#eee;font-size:10px}th small{display:block;font-weight:400}.ob-how{margin-top:8px;color:#444;font-size:10px}.of-arrow{color:#888}</style></head><body>'+
-      '<h1>Supplier offer '+E(label(o))+(o.title?' — '+E(o.title):'')+'</h1><p>Vouchers issued from <b>'+dl(o.from)+'</b> to <b>'+dl(o.until)+'</b>'+(o.rates&&o.rates.at?' · hotel rates as of '+dl(o.rates.at):'')+' · printed '+dl(today())+' · office copy, not for customers</p>'+allTable(o,true)+'</body></html>'; }
+      '<h1>Supplier offer '+E(label(o))+(o.title?' — '+E(o.title):'')+'</h1><p>Vouchers issued from <b>'+dl(o.from)+'</b> to <b>'+dl(o.until)+'</b>'+(o.rates&&o.rates.at?' · hotel rates as of '+dl(o.rates.at):'')+' · printed '+dl(today())+' · office copy, not for customers</p>'+allTable(o)+'</body></html>'; }
   function printOffer(o){ var w=window.open('','_blank'); if(!w){ say('Popup blocked — allow popups to print','err'); return; } w.document.open(); w.document.write(printDoc(o)); w.document.close(); setTimeout(function(){ try{ w.focus(); w.print(); }catch(e){} },300); }
 
   var orp=window.renderDesignerPreview;
@@ -17626,7 +17714,7 @@ select.rm-locked{opacity:.55;pointer-events:none;background:#EEF2EF}
   window.PROMODZ={mode:function(){ return MODE; },state:function(){ return ST; },
     avail:function(city,name,iso){ ensure(); return availIn(active(today()),city,name,iso); },
     availOn:function(vdate,city,name,iso){ ensure(); return availIn(active(vdate),city,name,iso); },
-    norm:norm,offers:function(){ ensure(); return all(); },active:function(d){ ensure(); return active(d||today()); },label:label,groups:groups,ppAfter:ppAfter,printDoc:printDoc,open:openDesk,close:closeDesk,
+    norm:norm,offers:function(){ ensure(); return all(); },active:function(d){ ensure(); return active(d||today()); },label:label,groups:groups,ppAfter:ppAfter,pay:pay,minus:minus,hotels:hotelsFor,keep:keep,desk:function(){ return DK; },printDoc:printDoc,open:openDesk,close:closeDesk,
     load:function(j){ var o=norm(j); if(!o) return false; delete o.no; delete o.rates; ensure(); var same=all().filter(function(z){ return z.from===o.from&&z.until===o.until; })[0]; if(same){ same.title=o.title||same.title; same.slabs=o.slabs; same.mk=o.mk; same.md=o.md; freeze(same,false); persist(); } else addOffer(o); return true; }};
 })();
 </script>
