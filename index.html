@@ -3072,6 +3072,19 @@ function buildModals() {
           }
         }
       },
+      "fp": {
+        "book": {
+          ".read": "(auth != null &amp;&amp; root.child('userProfiles').child(auth.uid).child('role').isString() &amp;&amp; root.child('userProfiles').child(auth.uid).child('role').val().matches(/^(admin|manager|staff)$/) &amp;&amp; root.child('userProfiles').child(auth.uid).child('status').val() !== 'disabled' &amp;&amp; root.child('userProfiles').child(auth.uid).child('status').val() !== 'inactive')",
+          ".write": "(auth != null &amp;&amp; root.child('userProfiles').child(auth.uid).child('role').isString() &amp;&amp; root.child('userProfiles').child(auth.uid).child('role').val().matches(/^(admin|manager|staff)$/) &amp;&amp; root.child('userProfiles').child(auth.uid).child('status').val() !== 'disabled' &amp;&amp; root.child('userProfiles').child(auth.uid).child('status').val() !== 'inactive')",
+          "$uid": {
+            ".read": "((auth != null &amp;&amp; root.child('userProfiles').child(auth.uid).child('role').val() === 'agent' &amp;&amp; root.child('userProfiles').child(auth.uid).child('status').val() !== 'disabled' &amp;&amp; root.child('userProfiles').child(auth.uid).child('status').val() !== 'inactive') &amp;&amp; auth.uid === $uid)",
+            "$bid": {
+              ".write": "((auth != null &amp;&amp; root.child('userProfiles').child(auth.uid).child('role').val() === 'agent' &amp;&amp; root.child('userProfiles').child(auth.uid).child('status').val() !== 'disabled' &amp;&amp; root.child('userProfiles').child(auth.uid).child('status').val() !== 'inactive') &amp;&amp; auth.uid === $uid) &amp;&amp; newData.exists() &amp;&amp; newData.child('uid').val() === auth.uid &amp;&amp; ((!data.exists() &amp;&amp; newData.child('status').val() === 'pending') || (data.exists() &amp;&amp; data.child('status').val() === 'pending' &amp;&amp; (newData.child('status').val() === 'pending' || newData.child('status').val() === 'cancelled')))",
+              ".validate": "newData.hasChildren(['uid','gid','status','at','seats','total']) &amp;&amp; newData.child('seats').isNumber() &amp;&amp; newData.child('seats').val() &gt;= 1 &amp;&amp; newData.child('seats').val() &lt;= 60 &amp;&amp; newData.child('total').isNumber()"
+            }
+          }
+        }
+      },
       "siteImages": {
         ".read": true,
         ".write": "auth != null &amp;&amp; root.child('userProfiles').child(auth.uid).child('role').isString() &amp;&amp; root.child('userProfiles').child(auth.uid).child('role').val().matches(/^(admin|manager|staff)$/) &amp;&amp; root.child('userProfiles').child(auth.uid).child('status').val() !== 'disabled' &amp;&amp; root.child('userProfiles').child(auth.uid).child('status').val() !== 'inactive'"
@@ -12608,7 +12621,7 @@ window.dzShowWorking=function(mkHotel, mdHotel, roomKey){
    ═══════════════════════════════════════════════════════════════════ */
 (function(){
 'use strict';
-var BUILD='v138-update';
+var BUILD='v139-update';
 window.AS_BUILD=BUILD;
 try{ console.log('%cAl Saudia build '+BUILD+' loaded','background:#1F5A3E;color:#fff;padding:3px 9px;border-radius:4px;font-weight:700'); }catch(e){}
 
@@ -15826,8 +15839,9 @@ body.ag-mode #aic-fab,body.ag-mode #aic-panel,body.ag-mode .aic-panel{display:no
   // only after the office data has come down from the cloud — never publish defaults / an old local copy
   function officeReady(){ try{ return staffRole()&&typeof CLOUD!=='undefined'&&CLOUD.enabled&&CLOUD.pulledOnce&&Array.isArray(window.PACKAGES)&&PACKAGES.length>0&&window.EXTRAS&&EXTRAS.pkrRate>0; }catch(e){ return false; } }
   /* the flight packages that are switched to "Ready" ride in the same file: final rates only (see FPKG.forAgents) */
-  function agentBody(){ var o={extras:agentExtras()}; try{ var f=(window.FPKG&&typeof FPKG.forAgents==='function')?FPKG.forAgents():null; if(f) o.fp=f; }catch(e){} return o; }
-  function pushAgentData(force){ if(!officeReady()) return; var base=''; try{ base=String((typeof CLOUD!=='undefined'&&CLOUD.url)||FB_CONFIG.databaseURL||'').replace(/\/$/,''); }catch(e){}
+  function agentBody(){ var o={extras:agentExtras()}; try{ var f=(window.FPKG&&typeof FPKG.forAgents==='function')?FPKG.forAgents():null; if(f) o.fp2=f; }catch(e){} return o; }
+  function pushAgentData(force){ if(!officeReady()) return; try{ if(window.FPKG&&typeof FPKG.agentsReady==='function'&&!FPKG.agentsReady()) return; }catch(e){}      /* open seats are told only once the bookings are known */
+    var base=''; try{ base=String((typeof CLOUD!=='undefined'&&CLOUD.url)||FB_CONFIG.databaseURL||'').replace(/\/$/,''); }catch(e){}
     if(!base) return; var o=agentBody(), body=JSON.stringify(o); if(body===lastAg&&force!==true) return; lastAg=body; o.ts=Date.now();
     fetch(base+'/ws/agentData.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)}).then(function(r){ if(r&&r.ok===false) lastAg=''; }).catch(function(){ lastAg=''; }); }
   window.pushAgentData=pushAgentData;
@@ -17814,6 +17828,45 @@ select.rm-locked{opacity:.55;pointer-events:none;background:#EEF2EF}
 #s-fpkg .fcard .r2{display:flex;justify-content:space-between;margin-top:9px;font-size:12px;color:#4A5A52;font-weight:600}
 #s-fpkg .fcard .bar{height:6px;border-radius:6px;background:#EFE9D9;margin-top:7px;overflow:hidden}#s-fpkg .fcard .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--e600),var(--e500));border-radius:6px}
 #s-fpkg .fp-prev{margin-top:6px;width:100%;border:1px solid var(--g400);border-radius:12px;padding:10px;font-size:13px;font-weight:800;font-family:inherit;background:#FFFBF0;color:var(--g700);cursor:pointer}
+#s-fpkg .fp-prev.alt{border-color:#CFE4D8;background:#fff;color:var(--e700)}#s-fpkg .fp-prev.alt.on{background:var(--e50);border-color:var(--e600)}
+#s-fpkg .fcard .pend{color:var(--red);font-weight:800;margin-left:4px}
+#s-fpkg .fp-empty.short{min-height:180px}
+#s-fpkg .box.bk{margin-top:18px}
+#s-fpkg .box.bk h4{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+#s-fpkg .bk-ref{margin-left:auto;border:1px solid #D9CFB6;background:#fff;border-radius:20px;padding:5px 13px;font-size:12px;font-weight:700;color:var(--g700);cursor:pointer;font-family:inherit}
+#s-fpkg .bk-top{font-size:12.5px;font-weight:700;color:var(--red);margin:-4px 0 6px}
+#s-fpkg .bk-none{font-size:13px;color:var(--mut);padding:6px 0 2px;line-height:1.5}
+#s-fpkg .bk-setup{background:#FFF4D6;border:1px solid #E8C96A;color:#5A4200;border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.55}
+#s-fpkg .bk-setup button{margin-top:9px;border:0;border-radius:11px;padding:9px 16px;font-size:13px;font-weight:800;font-family:inherit;background:linear-gradient(135deg,#0F5E48,#083A2D);color:#fff;cursor:pointer}
+#s-fpkg .bk-row{display:grid;grid-template-columns:92px minmax(0,1.1fr) minmax(0,1.5fr) auto 100px auto;gap:6px 14px;align-items:center;padding:13px 0;border-top:1px solid #EFE7D4;font-size:13.5px}
+#s-fpkg .bk-row:first-of-type{border-top:0}
+#s-fpkg .bk-row.busy{opacity:.7}
+#s-fpkg .bk-code{border:0;background:transparent;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12.5px;font-weight:500;color:var(--g700);cursor:pointer;text-align:left;padding:4px 0;text-decoration:underline dotted;text-underline-offset:3px}
+#s-fpkg .bk-row b{font-weight:700;color:var(--ink)}#s-fpkg .bk-row small{display:block;color:var(--mut);font-size:12px;font-weight:500;line-height:1.35}
+#s-fpkg .bk-who,#s-fpkg .bk-what{min-width:0}
+#s-fpkg .bk-st{font-size:12px;font-weight:800;border-radius:20px;padding:4px 11px;white-space:nowrap}
+#s-fpkg .bk-st.pending{background:#FBEFCB;color:#7A5A00}#s-fpkg .bk-st.confirmed{background:var(--e50);color:var(--e600)}#s-fpkg .bk-st.cancelled{background:#F1ECE0;color:#8B8571}
+#s-fpkg .bk-tot{text-align:right;font-size:15px;font-weight:800;white-space:nowrap}
+#s-fpkg .bk-act{display:flex;gap:8px;justify-content:flex-end;white-space:nowrap}
+#s-fpkg .bk-act button{border:1px solid #D9CFB6;background:#fff;border-radius:11px;padding:8px 14px;font-size:13px;font-weight:700;color:#4A5A52;cursor:pointer;font-family:inherit}
+#s-fpkg .bk-act button.go{border-color:var(--e700);background:linear-gradient(135deg,#0F5E48,#083A2D);color:#fff;font-weight:800}
+#s-fpkg .bk-wait{font-size:12.5px;font-weight:700;color:var(--g700)}
+#s-fpkg .bk-note{grid-column:1/-1;background:#FFF4D6;border:1px solid #E8C96A;color:#5A4200;border-radius:10px;padding:7px 11px;font-size:12.5px;font-weight:600;line-height:1.5}
+#s-fpkg .bk-more{grid-column:1/-1;background:#FBF8EF;border:1px solid #EFE7D4;border-radius:14px;padding:11px 13px}
+#s-fpkg .bk-meta{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:12.5px;color:var(--mut);margin-bottom:6px}#s-fpkg .bk-meta b{color:var(--ink)}
+#s-fpkg .bk-pax{font-size:12.5px;margin-top:6px}
+#s-fpkg .bk-pax>div{display:grid;grid-template-columns:26px 124px minmax(0,1fr) 110px 96px 96px 40px;gap:8px;padding:6px 0;border-top:1px dashed #E6DCC2;align-items:center}
+#s-fpkg .bk-pax>div.hd{border-top:0;color:var(--mut);font-weight:700;font-size:11.5px;padding-top:0}
+#s-fpkg .bk-pax i{color:var(--mut)}#s-fpkg .bk-pax .mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12px}
+#fp-rules{position:fixed;inset:0;z-index:100050;background:rgba(4,26,20,.72);display:grid;place-items:center;padding:18px}
+#fp-rules .rb{background:#FAF6EC;border-radius:22px;max-width:560px;width:100%;padding:24px 26px;color:#11241D;box-shadow:0 30px 60px -20px rgba(0,0,0,.6)}
+#fp-rules h3{font-family:'Marcellus',Georgia,serif;font-weight:400;font-size:24px;margin:0 0 6px}
+#fp-rules p{margin:0 0 10px;font-size:13.5px;color:#4A5A52;line-height:1.5}
+#fp-rules ol{margin:0 0 14px 20px;padding:0;font-size:13.5px;line-height:1.8}
+#fp-rules .rbtn{display:flex;gap:8px;flex-wrap:wrap}
+#fp-rules button{border:1px solid #D9CFB6;background:#fff;border-radius:12px;padding:10px 16px;font-size:13.5px;font-weight:700;color:#4A5A52;cursor:pointer;font-family:inherit}
+#fp-rules button.go{border-color:#0C4D3B;background:linear-gradient(135deg,#0F5E48,#083A2D);color:#fff;font-weight:800}
+#fp-rules .rmsg{margin-top:12px;font-size:13px;font-weight:700;color:#0C4D3B;min-height:18px;line-height:1.45}
 #s-fpkg .fp-work{padding:24px 26px 84px;min-width:0}
 #s-fpkg .fp-empty{display:grid;place-items:center;text-align:center;min-height:420px;color:var(--mut);font-size:14px;line-height:1.6}
 #s-fpkg .fp-empty b{display:block;font-family:'Marcellus',Georgia,serif;font-weight:400;font-size:26px;color:var(--ink);margin-bottom:6px}
@@ -17881,7 +17934,7 @@ select.rm-locked{opacity:.55;pointer-events:none;background:#EEF2EF}
 #s-fpkg .hint{margin-top:14px;font-size:12.5px;color:var(--mut);line-height:1.5}
 #s-fpkg .warn{background:#FFF4D6;border:1px solid #E8C96A;color:#6B4E00;border-radius:12px;padding:9px 12px;font-size:12.5px;font-weight:600;margin-bottom:12px}
 #s-fpkg .rm{margin-top:14px;border:0;background:transparent;color:var(--red);font-size:12.5px;font-weight:700;font-family:inherit;cursor:pointer;padding:0}
-@media(max-width:1250px){#s-fpkg .grid2{grid-template-columns:1fr}}
+@media(max-width:1250px){#s-fpkg .grid2{grid-template-columns:1fr}#s-fpkg .bk-row{grid-template-columns:92px minmax(0,1fr) auto 100px}#s-fpkg .bk-what{grid-column:2/-1;grid-row:2}#s-fpkg .bk-act{grid-column:1/-1}#s-fpkg .bk-pax{overflow-x:auto}#s-fpkg .bk-pax>div{min-width:640px}}
 @media(max-width:1000px){#s-fpkg .fp{grid-template-columns:1fr}#s-fpkg .fp-col{border-right:0;border-bottom:1px solid #E7DFCC}#s-fpkg .sw{margin-left:0;text-align:left;flex:1 1 100%}#s-fpkg .wh>span:not(.fno){flex:1 1 100%}}
 @media(max-width:640px){#s-fpkg .fp-work{padding:18px 12px 84px}#s-fpkg .nights{grid-template-columns:1fr}#s-fpkg .pk-h{grid-template-columns:minmax(0,1fr) 28px}#s-fpkg .pk-h .hn:first-child{grid-column:1}#s-fpkg .pk-h .hn+.hn{grid-column:1;grid-row:2}#s-fpkg .pk-r{grid-template-columns:repeat(2,minmax(0,1fr))}#s-fpkg .box{padding:14px 12px}}
 </style>
@@ -17896,7 +17949,8 @@ select.rm-locked{opacity:.55;pointer-events:none;background:#EEF2EF}
    Ticket fares follow the flight in Groups; visa, ziyarat, PSF and the riyal rate follow the settings. A figure typed here
    is used for that flight only, until it is cleared.
    Kept with the office data as plain lists (a hotel name is never used as a key). Nothing here goes to the public site.
-   Sub-agents get ONLY what forAgents() makes: the flights switched to "Ready", their hotel pairs and the final rates. */
+   Sub-agents get ONLY what forAgents() makes: the flights switched to "Ready", their hotel pairs and the final rates.
+   Their bookings come back on a path of their own (/ws/fp/book) and wait as Pending until the admin confirms or cancels. */
 (function(){
   var DAY=86400000, TY=[['s','Sharing'],['q','Quad'],['t','Triple'],['d','Double']];
   var FOLLOW=['ticket','chd','inf','visa','infVisa','ziy','psf','pkr'], STEPS=[1,100,500,1000];
@@ -17934,7 +17988,11 @@ select.rm-locked{opacity:.55;pointer-events:none;background:#EEF2EF}
     var S=(F.set&&typeof F.set==='object')?F.set:{}, T={};
     FOLLOW.forEach(function(k){ var v=S[k]; if(v!==''&&v!=null&&isFinite(parseFloat(v))&&parseFloat(v)>=0) T[k]=parseFloat(v); });   /* only the figures typed for this flight */
     T.profit=Math.max(0,num(S.profit)); T.round=STEPS.indexOf(num(S.round))>=0?num(S.round):500; T.up=(S.up===true); T.cwbFix=Math.max(0,num(S.cwbFix)); T.infFix=Math.max(0,num(S.infFix));
-    F.set=T; F.live=(F.live===true); delete F.on; if(!isIso(F.ci)) F.ci=''; return F; }      /* `on` was the switch of the first version, when agents had no screen yet: it is not carried over */
+    F.set=T; F.show=shown(F); F.live=false; delete F.on; if(!isIso(F.ci)) F.ci=''; return F; }
+  /* Is this flight shown to agents? The switch is `show`. A flight that was Ready in the version before (`live`) stays Ready: it is carried
+     over once and `live` is then switched off, so that a tab still running that older file finds nothing of its own to publish and
+     stops rewriting the agents' list. (`on` was the switch of the very first version, when agents had no screen: it is not carried over.) */
+  function shown(F){ return F.show===true||(F.show===undefined&&F.live===true); }
   function persist(){ try{ if(typeof saveData==='function') saveData(); }catch(e){} try{ if(typeof pushAgentData==='function') pushAgentData(); }catch(e){} }
   function groups(){ try{ return (typeof GROUPS!=='undefined'&&Array.isArray(GROUPS))?GROUPS:[]; }catch(e){ return []; } }
   function grp(gid){ var L=groups(); for(var i=0;i<L.length;i++){ if(L[i]&&String(L[i].id)===String(gid)) return L[i]; } return null; }
@@ -17944,7 +18002,7 @@ select.rm-locked{opacity:.55;pointer-events:none;background:#EEF2EF}
   function checkIn(F,g){ return isIso(F.ci)?F.ci:iso10(g&&g.dep); }
   function tripNights(g){ var a=iso10(g&&g.dep), b=iso10(g&&g.ret); return (isIso(a)&&isIso(b)&&b>a)?diffD(a,b):0; }
   function defaults(g){ var n=tripNights(g), n1=n>=10?4:(n>=3?Math.max(1,Math.round(n/3)):n), n2=n>=10?5:(n>=3?Math.max(1,Math.round(n/3)):0), n3=Math.max(0,n-n1-n2);
-    return {gid:g.id,live:false,ci:'',n:[n1,n2,n3],opts:[],set:{profit:0,round:500,up:false,cwbFix:0,infFix:0}}; }
+    return {gid:g.id,show:false,live:false,ci:'',n:[n1,n2,n3],opts:[],set:{profit:0,round:500,up:false,cwbFix:0,infFix:0}}; }
   /* the figures of the main system for this flight */
   function mainVals(g){ var X=window.EXTRAS||{}, ad=Math.max(0,num(g&&g.price)), ch=num(g&&g.chdPrice);
     return {ticket:ad,chd:(ch>0?ch:ad),inf:Math.max(0,num(g&&g.infPrice)),visa:Math.max(0,num(X.visa)>0?num(X.visa):num(X.visaRates&&X.visaRates.tier1_49)),
@@ -17995,25 +18053,130 @@ select.rm-locked{opacity:.55;pointer-events:none;background:#EEF2EF}
 
   /* ---------- what sub-agents get: the flights that are "Ready" with their FINAL rates, nothing else ----------
      Made the same way in every office browser (admin, manager or staff), and without changing the office data. */
+  var AV=139, PASSIVE=false;          /* AV: the number of this file's way of telling agents. A tab that finds a higher number in the cloud is out of date and stops telling. */
   function hash(s){ var h=5381; for(var i=0;i<s.length;i++){ h=((h<<5)+h+s.charCodeAt(i))|0; } return (h>>>0).toString(36); }
   function distOf(city,hotel,iso){ var p=isIso(iso)?periodOn(iso):null, h=p?inList(city==='makkah'?p.makkahHotels:p.madinahHotels,hotel):null; return h?String(h.distance||'').replace(/\s+/g,' ').trim().slice(0,60):''; }
   function put(o,k,v){ if(v!==''&&v!=null) o[k]=v; }
   function forAgents(){ var X=window.EXTRAS, L=(X&&X.fp&&typeof X.fp==='object')?list(X.fp.flights):[], t=today(), out=[];
-    L.forEach(function(F0){ if(!F0||typeof F0!=='object'||F0.live!==true) return; var g=grp(F0.gid); if(!g||!(iso10(g.dep)>=t)) return; var F; try{ F=heal(JSON.parse(JSON.stringify(F0))); }catch(e){ return; }
+    L.forEach(function(F0){ if(!F0||typeof F0!=='object'||!shown(F0)) return; var g=grp(F0.gid); if(!g||!(iso10(g.dep)>=t)) return; var F; try{ F=heal(JSON.parse(JSON.stringify(F0))); }catch(e){ return; }
       var opts=[]; F.opts.forEach(function(o){ var p={}, c={}, any=false; TY.forEach(function(ty){ var R=rate(F,g,o,ty[0]); if(R.ok&&R.price>0){ p[ty[0]]=R.price; if(R.childBed>0) c[ty[0]]=R.childBed; any=true; } }); if(!any) return;
         var Lg=legs(F,g,o), mk=Lg.filter(function(l){ return l.city==='makkah'; })[0], md=Lg.filter(function(l){ return l.city==='madinah'; })[0], x={p:p,c:c};
         if(mk){ put(x,'mk',String(o.mk)); put(x,'mkd',distOf('makkah',o.mk,mk.f)); } if(md){ put(x,'md',String(o.md)); put(x,'mdd',distOf('madinah',o.md,md.f)); } opts.push(x); });
       if(!opts.length) return; var f={gid:g.id,dep:iso10(g.dep),n:F.n.slice(),seats:parseInt(g.seats)||0,open:seatsOpen(g),opts:opts}, cw=child(F,g).price, inf=infant(F,g).price;
       [['air','airline'],['fnum','fnum'],['rfnum','rfnum'],['from','from'],['to','to'],['depTime','depTime'],['arrTime','arrTime'],['retDepTime','retDepTime'],['retArrTime','retArrTime'],['bag','bag']].forEach(function(k){ put(f,k[0],String(g[k[1]]==null?'':g[k[1]]).replace(/\s+/g,' ').trim().slice(0,60)); });
-      if(isIso(iso10(g.ret))) f.ret=iso10(g.ret); if(isIso(F.ci)) f.ci=F.ci; if(cw>0) f.cwb=cw; if(inf>0) f.inf=inf; out.push(f); });
-    if(!out.length) return null; out.sort(function(a,b){ return a.dep.localeCompare(b.dep)||String(a.gid).localeCompare(String(b.gid)); });
-    return {v:hash(JSON.stringify(out)),flights:out}; }
-  /* an office browser with an older file writes the agents' list without the packages. Look every few minutes and put them back. */
-  function verifyAgents(){ try{ if(typeof pushAgentData!=='function'||!window.currentUser||!/^(admin|manager|staff)$/.test(currentUser.role)||currentUser.uid==='offline-admin') return;
-      if(typeof CLOUD==='undefined'||!CLOUD||!CLOUD.enabled||!CLOUD.pulledOnce) return; var b=String(CLOUD.url||(typeof FB_CONFIG!=='undefined'&&FB_CONFIG.databaseURL)||'').replace(/\/$/,''); if(!b) return;
-      var f=forAgents(), want=f?f.v:null;
-      fetch(b+'/ws/agentData/fp/v.json',{cache:'no-store'}).then(function(r){ return r.ok?r.json():undefined; }).then(function(v){ if(v===undefined) return; if((v||null)!==want) pushAgentData(true); }).catch(function(){}); }catch(e){} }
-  setTimeout(verifyAgents,25000); setInterval(verifyAgents,300000);
+      var S=eff(F,g); if(isIso(iso10(g.ret))) f.ret=iso10(g.ret); if(isIso(F.ci)) f.ci=F.ci; if(cw>0) f.cwb=cw; if(inf>0&&(S.inf>0||S.infFix>0)) f.inf=inf; out.push(f); });      /* an infant is offered only when there is an infant ticket fare (or the admin's own infant figure) */
+    out.sort(function(a,b){ return a.dep.localeCompare(b.dep)||String(a.gid).localeCompare(String(b.gid)); });
+    var on=bookOn(), R={v:AV+'.'+hash(JSON.stringify(out)+(on?'|book':''))}; if(out.length) R.flights=out; if(on) R.book=1; return R; }
+  /* An office browser with an older file writes the agents' file without this list. Look every two minutes and put it back.
+     And the other way round: when the cloud holds a list from a NEWER file than this one, this tab is the old one. It then stops
+     writing the agents' file and asks to be refreshed. */
+  function verifyAgents(){ try{ if(PASSIVE||typeof pushAgentData!=='function'||!office()||!cloudUp()||!agentsReady()) return; var b=dbBase(); if(!b) return; var want=forAgents().v;
+      fetch(b+'/ws/agentData/fp2/v.json',{cache:'no-store'}).then(function(r){ return r.ok?r.json():undefined; }).then(function(v){ if(v===undefined) return; var rv=parseInt(String(v||'').split('.')[0],10);
+        if(isFinite(rv)&&rv>AV){ PASSIVE=true; stale(); return; } if(String(v||'')!==want) pushAgentData(true); }).catch(function(){}); }catch(e){} }
+  function stale(){ try{ if($('fp-stale')) return; var d=document.createElement('div'); d.id='fp-stale'; d.setAttribute('role','status'); d.style.cssText='position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:100060;background:#7A5A00;color:#fff;border-radius:12px;padding:10px 16px;font-size:13px;font-weight:700;box-shadow:0 10px 24px -10px rgba(0,0,0,.6);max-width:92vw';
+      d.textContent='A newer version of this page is in use. Please refresh this page (Ctrl + F5).'; document.body.appendChild(d); }catch(e){} }
+  setTimeout(verifyAgents,25000); setInterval(verifyAgents,120000);
+
+  /* ---------- bookings sent by sub-agents ----------
+     Kept apart from the office data, one record per booking: /ws/fp/book/{agent}/{booking}. An agent can write only his own,
+     and only while it is pending; the office reads all of them and decides. A booking that is pending or confirmed holds its
+     seats: they are taken off the flight's open seats everywhere in the office and for every agent. */
+  var BK={list:[],at:0,ok:null,busy:{},loading:false,openRow:null,t0:Date.now()};
+  var TYN={s:'Sharing',q:'Quad room',t:'Triple room',d:'Double room'}, PT={A:'Adult',C:'Child with bed',N:'Child without bed',I:'Infant'};
+  function dbBase(){ try{ return String((typeof CLOUD!=='undefined'&&CLOUD&&CLOUD.url)||(typeof FB_CONFIG!=='undefined'&&FB_CONFIG.databaseURL)||'').replace(/\/$/,''); }catch(e){ return ''; } }
+  function office(){ try{ return !!(window.currentUser&&/^(admin|manager|staff)$/.test(currentUser.role)&&currentUser.uid&&currentUser.uid!=='offline-admin'); }catch(e){ return false; } }
+  function cloudUp(){ try{ return typeof CLOUD!=='undefined'&&!!CLOUD&&!!CLOUD.enabled&&!!CLOUD.pulledOnce; }catch(e){ return false; } }
+  function sstr(x,max){ return (typeof x==='string'||(typeof x==='number'&&isFinite(x)))?String(x).replace(/\s+/g,' ').trim().slice(0,max||80):''; }
+  function pint(x){ var v=Math.round(Number(x)); return (isFinite(v)&&v>0)?v:0; }
+  function say(m,t){ try{ toast(m,t||'ok'); }catch(e){} }
+  /* one booking as it comes from the cloud, made safe: only the fields this screen knows */
+  function normBook(uid,bid,r){ if(!r||typeof r!=='object') return null; var st=sstr(r.status,12); if(['pending','confirmed','cancelled'].indexOf(st)<0) return null; var n=list(r.n), ty=sstr(r.ty,1);
+    var pax=list(r.pax).filter(function(p){ return p&&typeof p==='object'; }).slice(0,60).map(function(p){ var t=sstr(p.t,1), sx=sstr(p.sex,1).toUpperCase(); return {t:PT[t]?t:'A',name:sstr(p.name,60),pp:sstr(p.pp,20).toUpperCase(),dob:isIso(p.dob)?p.dob:'',exp:isIso(p.exp)?p.exp:'',sex:(sx==='M'||sx==='F')?sx:''}; });
+    return {uid:String(uid),bid:String(bid),id:String(uid)+'/'+String(bid),code:sstr(r.code,12)||('BK-'+String(bid).slice(-5).toUpperCase()),agent:sstr(r.agent,60),gid:sstr(r.gid,40),status:st,
+      mk:sstr(r.mk),md:sstr(r.md),ty:TYN[ty]?ty:'',n:[pint(n[0]),pint(n[1]),pint(n[2])],rate:pint(r.rate),cb:pint(r.cb),cwb:pint(r.cwb),inf:pint(r.inf),head:sstr(r.head,60),phone:sstr(r.phone,24),pax:pax,
+      seats:pint(r.seats),total:pint(r.total),at:pint(r.at),okAt:pint(r.okAt),okBy:sstr(r.okBy,40),noAt:pint(r.noAt),noBy:sstr(r.noBy,40),from:sstr(r.from,8),to:sstr(r.to,8),dep:isIso(r.dep)?r.dep:''}; }
+  function seatsOf(b){ return b.pax.length?b.pax.filter(function(p){ return p.t!=='I'; }).length:b.seats; }                 /* an infant has no seat */
+  function sumOf(b){ var t=0; b.pax.forEach(function(p){ t+=(p.t==='A'?b.rate:p.t==='C'?(b.cb||b.rate):p.t==='N'?b.cwb:b.inf); }); return t; }
+  function holds(b){ return b.status==='pending'||b.status==='confirmed'; }
+  function held(gid){ var n=0; BK.list.forEach(function(b){ if(holds(b)&&String(b.gid)===String(gid)) n+=seatsOf(b); }); return n; }
+  function bkOf(gid){ return BK.list.filter(function(b){ return gid==null||String(b.gid)===String(gid); }); }
+  function pendingN(gid){ return bkOf(gid).filter(function(b){ return b.status==='pending'; }).length; }
+  function ppIn(b){ return b.pax.filter(function(p){ return p.name&&p.pp; }).length; }
+  /* the office's own rate for the same package today, whether the flight is shown to agents or not */
+  function priceNow(b){ var F0=null, L=(window.EXTRAS&&EXTRAS.fp&&typeof EXTRAS.fp==='object')?list(EXTRAS.fp.flights):[]; L.forEach(function(x){ if(x&&String(x.gid)===String(b.gid)) F0=x; }); var g=grp(b.gid); if(!F0||!g||!b.ty) return null;
+    var F; try{ F=heal(JSON.parse(JSON.stringify(F0))); }catch(e){ return null; } var o=null; F.opts.forEach(function(x){ if(!o&&xkey(x.mk)===xkey(b.mk)&&xkey(x.md)===xkey(b.md)) o=x; }); if(!o) return null;
+    var R=rate(F,g,o,b.ty); if(!R.ok) return null; return {rate:R.price,cb:R.childBed,cwb:child(F,g).price,inf:infant(F,g).price,same:(F.n[0]===b.n[0]&&F.n[1]===b.n[1]&&F.n[2]===b.n[2])}; }
+  function notes(b){ var out=[], g=grp(b.gid); if(!g){ out.push('This flight is no longer in Groups.'); return out; }
+    if(b.pax.length&&(sumOf(b)!==b.total||seatsOf(b)!==b.seats)) out.push('The figures sent do not add up. By the passengers listed it is PKR '+f0(sumOf(b))+' for '+seatsOf(b)+' seat'+(seatsOf(b)===1?'':'s')+'.');
+    var now=priceNow(b); if(!now){ out.push('This hotel pair or room type is not on the flight today. The booking keeps the rates it was made at.'); return out; }
+    var d=[]; if(now.rate!==b.rate) d.push('adult '+f0(b.rate)+' (today '+f0(now.rate)+')'); if(b.pax.some(function(p){ return p.t==='C'; })&&now.cb!==b.cb) d.push('child with bed '+f0(b.cb)+' (today '+f0(now.cb)+')');
+    if(b.pax.some(function(p){ return p.t==='N'; })&&now.cwb!==b.cwb) d.push('child without bed '+f0(b.cwb)+' (today '+f0(now.cwb)+')'); if(b.pax.some(function(p){ return p.t==='I'; })&&now.inf!==b.inf) d.push('infant '+f0(b.inf)+' (today '+f0(now.inf)+')');
+    if(d.length) out.push('Booked at other rates than today\'s: '+d.join(', ')+'.'); if(!now.same) out.push('The nights of this package were changed after the booking ('+b.n.join(' + ')+' nights booked).'); return out; }
+  function badge(){ try{ var n=$('nav-fpkg'); if(!n) return; var s=$('fp-nav-n'), k=admin()?pendingN(null):0; if(!s){ s=document.createElement('span'); s.id='fp-nav-n'; s.style.cssText='margin-left:auto;background:#B6432F;color:#fff;border-radius:20px;font-size:11px;font-weight:800;padding:1px 7px;line-height:1.5'; n.appendChild(s); } s.textContent=k; s.style.display=k?'':'none'; s.title=k+' booking'+(k===1?'':'s')+' waiting for you'; }catch(e){} }
+  function typing(){ var sc=$('s-fpkg'), ae=document.activeElement; return !!(sc&&ae&&sc.contains(ae)&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)); }
+  function afterLoad(){ badge(); try{ var sc=$('s-fpkg'); if(sc&&sc.classList.contains('active')&&admin()&&!typing()) render(); }catch(e){} try{ if(typeof pushAgentData==='function') pushAgentData(); }catch(e){} }
+  /* read every booking. 401 = the database does not know the bookings place yet (the one-time rules step is still to do) */
+  function loadBookings(){ if(BK.loading||!office()||!cloudUp()) return Promise.resolve(false); var b=dbBase(); if(!b) return Promise.resolve(false); BK.loading=true;
+    return fetch(b+'/ws/fp/book.json',{cache:'no-store'}).then(function(r){ if(r.status===401||r.status===403){ BK.ok=false; return null; } if(!r.ok) throw new Error('HTTP '+r.status); return r.json().then(function(d){ BK.ok=true; return d; }); })
+      .then(function(d){ BK.loading=false; BK.at=Date.now();
+        if(BK.ok){ var L=[], old={}; BK.list.forEach(function(x){ old[x.id]=x; });
+          if(d&&typeof d==='object') Object.keys(d).forEach(function(uid){ var m=d[uid]; if(m&&typeof m==='object') Object.keys(m).forEach(function(bid){ var id=uid+'/'+bid; if(BK.busy[id]&&old[id]){ L.push(old[id]); return; } var x=normBook(uid,bid,m[bid]); if(x) L.push(x); }); });
+          L.sort(function(a,c){ return (c.at-a.at)||a.id.localeCompare(c.id); }); BK.list=L;
+          if(admin()&&window.EXTRAS&&EXTRAS.fp&&typeof EXTRAS.fp==='object'&&EXTRAS.fp.book!==true){ EXTRAS.fp.book=true; try{ if(typeof saveData==='function') saveData(); }catch(e){} } }      /* tell every office browser, and through them the agents, that booking is open */
+        afterLoad(); return true; })
+      .catch(function(){ BK.loading=false; return false; }); }
+  function bookOn(){ try{ return !!(window.EXTRAS&&EXTRAS.fp&&EXTRAS.fp.book===true); }catch(e){ return false; } }
+  /* open seats must not be told to agents before this browser knows the bookings (it waits at most 45 seconds for them) */
+  function agentsReady(){ return !PASSIVE&&(!bookOn()||BK.at>0||BK.ok===false||(Date.now()-BK.t0>45000)); }
+  /* once, by the admin: carry the Ready switches of the version before over and save them */
+  function migrate(){ try{ if(!admin()||!cloudUp()||!window.EXTRAS||!EXTRAS.fp||typeof EXTRAS.fp!=='object') return; var L=list(EXTRAS.fp.flights); if(!L.some(function(f){ return f&&typeof f==='object'&&(f.show===undefined||f.live===true); })) return; store(); if(typeof saveData==='function') saveData(); }catch(e){} }
+  setTimeout(function tick(){ if(office()&&cloudUp()){ migrate(); loadBookings(); } else if(Date.now()-BK.t0<600000) setTimeout(tick,4000); },6000);
+  setInterval(function(){ try{ if(office()&&document.visibilityState!=='hidden') loadBookings(); }catch(e){} },90000);
+  /* seats held by bookings count as sold on every office screen (Groups, dashboard, selling) */
+  (function(){ var o=window.soldFor; if(typeof o!=='function'||o.__fpb) return; var w=function(gid){ var n=o.apply(this,arguments); try{ if(office()&&BK.ok) n=(parseInt(n)||0)+held(gid); }catch(e){} return n; }; w.__fpb=1; window.soldFor=w; })();
+  /* the admin decides: one click, the row is locked until the cloud has answered */
+  function decide(id,st){ if(!admin()||BK.busy[id]) return; var b=null; BK.list.forEach(function(x){ if(x.id===id) b=x; }); if(!b||b.status===st) return; var g=grp(b.gid), need=seatsOf(b);
+    if(st==='confirmed'||(st==='pending'&&b.status==='cancelled')){ if(!g){ say('This flight is no longer in Groups','err'); return; }
+      var others=0; try{ others=(parseInt(soldFor(g.id))||0)-(holds(b)?need:0); }catch(e){} BK.list.forEach(function(x){ if(x!==b&&x.status==='pending'&&String(x.gid)===String(b.gid)&&st==='confirmed') others-=seatsOf(x); });      /* other PENDING bookings do not block a confirmation: the admin chooses whom to confirm */
+      var free=Math.max(0,(parseInt(g.seats)||0)-others);
+      if(need>free){ say('Only '+free+' seat'+(free===1?' is':'s are')+' open on this flight. This booking needs '+need+'.','err'); return; } }
+    var base=dbBase(); if(!base){ say('No connection to the cloud','err'); return; }
+    var was=b.status, me=sstr((window.currentUser&&(currentUser.name||currentUser.username))||'office',40), now=Date.now(), body={status:st};
+    if(st==='confirmed'){ body.okAt=now; body.okBy=me; } else if(st==='cancelled'){ body.noAt=now; body.noBy=me; }
+    BK.busy[id]=1; b.status=st; render(); badge();
+    fetch(base+'/ws/fp/book/'+encodeURIComponent(b.uid)+'/'+encodeURIComponent(b.bid)+'.json',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+      .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); delete BK.busy[id]; if(st==='confirmed'){ b.okAt=now; b.okBy=me; } if(st==='cancelled'){ b.noAt=now; b.noBy=me; }
+        say(st==='confirmed'?b.code+' confirmed':st==='cancelled'?b.code+' cancelled, its seats are open again':b.code+' is pending again'); afterLoad(); if(!typing()) render(); })
+      .catch(function(){ delete BK.busy[id]; b.status=was; say('Could not save. Check the internet and try again.','err'); badge(); render(); }); }
+  function when(ms){ if(!ms) return ''; var d=new Date(ms); return (d.getDate())+' '+MON[d.getMonth()]+', '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
+  function paxHtml(b){ var h='<div class="bk-more"><div class="bk-meta"><span>Family head <b>'+E(b.head||'—')+'</b></span><span>Mobile <b>'+E(b.phone||'—')+'</b></span><span>Sent <b>'+E(when(b.at)||'—')+'</b></span>'+(b.status==='confirmed'&&b.okAt?'<span>Confirmed <b>'+E(when(b.okAt))+(b.okBy?' by '+E(b.okBy):'')+'</b></span>':'')+(b.status==='cancelled'&&b.noAt?'<span>Cancelled <b>'+E(when(b.noAt))+(b.noBy?' by '+E(b.noBy):'')+'</b></span>':'')+'</div>';
+    h+='<div class="bk-meta"><span>Stay <b>'+b.n.join(' + ')+' nights</b></span><span>Adult <b>'+f0(b.rate)+'</b></span>'+(b.cb?'<span>Child with bed <b>'+f0(b.cb)+'</b></span>':'')+(b.cwb?'<span>Child without bed <b>'+f0(b.cwb)+'</b></span>':'')+(b.inf?'<span>Infant <b>'+f0(b.inf)+'</b></span>':'')+'<span>Seats held <b>'+seatsOf(b)+'</b></span></div>';
+    if(!b.pax.length) return h+'<div class="bk-none">No passenger was listed.</div></div>';
+    h+='<div class="bk-pax"><div class="hd"><span>#</span><span>Type</span><span>Name as in passport</span><span>Passport</span><span>Born</span><span>Expiry</span><span>Sex</span></div>'+
+      b.pax.map(function(p,i){ return '<div><span>'+(i+1)+'</span><span>'+PT[p.t]+'</span><span>'+(p.name?E(p.name):'<i>not given yet</i>')+'</span><span class="mono">'+(p.pp?E(p.pp):'—')+'</span><span>'+(p.dob?E(ds(p.dob)+' '+p.dob.slice(0,4)):'—')+'</span><span>'+(p.exp?E(ds(p.exp)+' '+p.exp.slice(0,4)):'—')+'</span><span>'+(p.sex||'—')+'</span></div>'; }).join('')+'</div>';
+    return h+'</div>'; }
+  function bkRow(b,withFlight){ var busy=!!BK.busy[b.id], N=notes(b), nP=b.pax.length, pin=ppIn(b), open=BK.openRow===b.id, id=E(b.id);
+    var act=busy?'<span class="bk-wait">Saving… please wait</span>':b.status==='pending'?'<button type="button" data-act="bk-no" data-id="'+id+'">Cancel</button><button type="button" class="go" data-act="bk-ok" data-id="'+id+'">Confirm</button>':b.status==='confirmed'?'<button type="button" data-act="bk-no" data-id="'+id+'">Cancel booking</button>':'<button type="button" data-act="bk-back" data-id="'+id+'">Put back to pending</button>';
+    return '<div class="bk-row'+(busy?' busy':'')+'" data-bk="'+id+'" data-st="'+b.status+'"><button type="button" class="bk-code" data-act="bk-view" data-id="'+id+'" aria-expanded="'+(open?'true':'false')+'" title="Show the passengers">'+E(b.code)+'</button>'+
+      '<div class="bk-who"><b>'+E(b.agent||'Sub-agent')+'</b><small>'+(nP?nP+' passenger'+(nP===1?'':'s')+' · '+(pin===nP?'all passports in':pin+' passport'+(pin===1?'':'s')+' in'):b.seats+' seat'+(b.seats===1?'':'s'))+'</small></div>'+
+      '<div class="bk-what"><b>'+E([b.mk,b.md].filter(Boolean).join(' + ')||'—')+'</b><small>'+E(TYN[b.ty]||'')+(withFlight?' · '+E(b.from+' → '+b.to)+(b.dep?', '+ds(b.dep):''):'')+'</small></div>'+
+      '<span class="bk-st '+b.status+'">'+b.status.charAt(0).toUpperCase()+b.status.slice(1)+'</span><b class="bk-tot">'+f0(b.total)+'</b><div class="bk-act">'+act+'</div>'+
+      (N.length?'<div class="bk-note">'+N.map(E).join('<br>')+'</div>':'')+(open?paxHtml(b):'')+'</div>'; }
+  function bookingsHtml(g){ var all=(g==null), L=bkOf(all?null:g.id), p=L.filter(function(b){ return b.status==='pending'; }).length;
+    var h='<div class="box bk" data-t="bookings"><h4>'+(all?'All bookings':'Bookings on this flight')+' <small>pending ones hold their seats until you decide</small><button type="button" class="bk-ref" data-act="bk-refresh">'+(BK.loading?'Loading…':'Refresh')+'</button></h4>';
+    if(BK.ok===false) return h+'<div class="bk-setup"><b>Booking by sub-agents is not switched on yet.</b> The database needs one small step first. Until then agents see the rates but no Book button.<br><button type="button" data-act="rules">Show me the step</button></div></div>';
+    if(BK.ok===null) return h+'<div class="bk-none">'+(cloudUp()?'Looking for bookings…':'Bookings show here once the cloud is connected.')+'</div></div>';
+    if(!L.length) return h+'<div class="bk-none">'+(all?'No booking has come in yet.':'No booking on this flight yet.')+' When a sub-agent books, it shows here as Pending.</div></div>';
+    return h+(p?'<div class="bk-top">'+p+' booking'+(p===1?' is':'s are')+' waiting for you.</div>':'')+L.map(function(b){ return bkRow(b,all); }).join('')+'</div>'; }
+  function rulesHelp(){ var old=$('fp-rules'); if(old) old.remove(); var w=document.createElement('div'); w.id='fp-rules'; w.setAttribute('role','dialog'); w.setAttribute('aria-label','Switch on booking for sub-agents');
+    w.innerHTML='<div class="rb"><h3>Switch on booking for sub-agents</h3><p>This is done once. It tells the database that a sub-agent may save his own bookings, and nobody else\'s.</p><ol><li>Press <b>Copy the rules</b> here.</li><li>Open <b>console.firebase.google.com</b> → your project → <b>Realtime Database</b> → <b>Rules</b>.</li><li>Select everything there, delete it, paste, and press <b>Publish</b>.</li><li>Come back and press <b>Check again</b>.</li></ol>'+
+      '<div class="rbtn"><button type="button" class="go" data-r="copy">Copy the rules</button><button type="button" data-r="check">Check again</button><button type="button" data-r="close">Close</button></div><div class="rmsg" aria-live="polite"></div></div>';
+    document.body.appendChild(w); var msg=w.querySelector('.rmsg');
+    w.addEventListener('click',function(e){ var r=e.target.getAttribute&&e.target.getAttribute('data-r'); if(e.target===w||r==='close'){ w.remove(); return; }
+      if(r==='copy'){ var ta=$('fb-rules'), txt=ta?ta.value:''; if(!txt){ msg.textContent='The rules text was not found on this page.'; return; }
+        var done=function(){ msg.textContent='Copied. Now paste it in Firebase → Realtime Database → Rules and press Publish.'; }, hand=function(){ try{ var t=document.createElement('textarea'); t.value=txt; t.style.cssText='position:fixed;left:-9999px;top:0'; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); done(); }catch(x){ msg.textContent='Could not copy. Open Settings → Website privacy and copy the rules from there.'; } };
+        try{ if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done,hand); else hand(); }catch(x){ hand(); } }
+      if(r==='check'){ msg.textContent='Checking…'; loadBookings().then(function(){ if(BK.ok===true){ msg.textContent='Done. Booking is switched on: sub-agents now see the Book button.'; if(!typing()) render(); } else if(BK.ok===false) msg.textContent='Not yet. The database still refuses. Publish the rules in Firebase, wait a few seconds and check again.'; else msg.textContent='Could not reach the cloud. Check the internet and try again.'; }); } }); }
 
   /* ---------- drawing ---------- */
   function mount(){ var sc=$('s-fpkg'); if(sc) return sc; var host=$('s-designer')||$('s-dash'); if(!host||!host.parentNode) return null; sc=document.createElement('div'); sc.className='screen'; sc.id='s-fpkg'; host.parentNode.appendChild(sc);
@@ -18027,19 +18190,20 @@ select.rm-locked{opacity:.55;pointer-events:none;background:#EEF2EF}
       '<div class="fp-add"><label for="fp-pick">Put packages on a flight</label>'+(free.length?'<select id="fp-pick" data-pick="1">'+free.map(function(g){ return '<option value="'+E(g.id)+'">'+E(code(g)+' '+String(g.from||'')+' → '+String(g.to||'')+', '+gLine(g))+'</option>'; }).join('')+'</select><button type="button" data-act="add">+ Add this flight</button>':'<small style="color:var(--mut);font-size:12px;line-height:1.45;display:block">'+(upcoming().length?'Every coming flight already has its place here.':'There is no coming flight. Add the flight under Groups &amp; flights first.')+'</small>')+'</div>';
     if(!mine.length) h+='<p style="margin-top:6px">No flight has packages yet.</p>';
     mine.forEach(function(x){ var g=x.g, F=x.F, open=seatsOpen(g), tot=parseInt(g.seats)||0, used=tot?Math.round((tot-open)/tot*100):0;
-      h+='<button type="button" class="fcard'+(String(ST.gid)===String(g.id)?' on':'')+'" data-act="open" data-gid="'+E(g.id)+'"><div class="r1"><div class="medal">'+E(code(g))+'</div><div><b>'+E(String(g.from||'')+' → '+String(g.to||''))+'</b><small>'+E(gLine(g))+'</small></div><span class="live '+(F.live?'y':'n')+'">'+(F.live?'Ready':'Hidden')+'</span></div>'+
-        '<div class="r2"><span>'+F.opts.length+' package'+(F.opts.length===1?'':'s')+'</span><span>'+open+' of '+tot+' seats open</span></div><div class="bar"><i style="width:'+used+'%"></i></div></button>'; });
+      h+='<button type="button" class="fcard'+(String(ST.gid)===String(g.id)?' on':'')+'" data-act="open" data-gid="'+E(g.id)+'"><div class="r1"><div class="medal">'+E(code(g))+'</div><div><b>'+E(String(g.from||'')+' → '+String(g.to||''))+'</b><small>'+E(gLine(g))+'</small></div><span class="live '+(F.show?'y':'n')+'">'+(F.show?'Ready':'Hidden')+'</span></div>'+
+        '<div class="r2"><span>'+F.opts.length+' package'+(F.opts.length===1?'':'s')+(function(){ var nb=bkOf(g.id).filter(holds).length, np=pendingN(g.id); return (nb?' · '+nb+' booking'+(nb===1?'':'s'):'')+(np?' <b class="pend">'+np+' pending</b>':''); })()+'</span><span>'+open+' of '+tot+' seats open</span></div><div class="bar"><i style="width:'+used+'%"></i></div></button>'; });
     if(mine.length) h+='<button type="button" class="fp-prev" data-act="preview">See what sub-agents see</button>';
+    if(BK.list.length||BK.ok===false) h+='<button type="button" class="fp-prev alt'+(ST.all&&ST.gid==null?' on':'')+'" data-act="bk-all">All bookings'+(pendingN(null)?' · '+pendingN(null)+' pending':'')+'</button>';
     return h; }
   function sel(L,val,ph){ var has=L.some(function(n){ return xkey(n)===xkey(val); }); return '<option value="">'+ph+'</option>'+(val&&!has?'<option value="'+E(val)+'" selected>'+E(val)+' (not in Hotel rates for these dates)</option>':'')+L.map(function(n){ return '<option value="'+E(n)+'"'+(has&&xkey(n)===xkey(val)?' selected':'')+'>'+E(n)+'</option>'; }).join(''); }
   function box(k,S){ return '<input type="number" min="0" step="any" data-f="'+k+'" value="'+S[k]+'"'+(S.own[k]?' class="own"':'')+'>'+(S.own[k]?'<div class="mine">your own figure for this flight · <button type="button" data-act="follow" data-k="'+k+'">use '+f2(S.main[k])+' again</button></div>':''); }
   function workHtml(){ var F=ST.gid!=null?flightOf(ST.gid):null, g=F?grp(F.gid):null;
-    if(!F||!g) return '<div class="fp-empty"><div><b>Choose a flight</b>Pick a flight on the left, or add one.<br>Then choose the hotels. The rates build themselves from your Hotel rates, visa and ticket.</div></div>';
+    if(!F||!g) return (ST.all?'':'<div class="fp-empty'+(BK.list.length?' short':'')+'"><div><b>Choose a flight</b>Pick a flight on the left, or add one.<br>Then choose the hotels. The rates build themselves from your Hotel rates, visa and ticket.</div></div>')+((ST.all||BK.list.length)?bookingsHtml(null):'');
     var ci=checkIn(F,g), back=iso10(g.ret), tn=(isIso(ci)&&isIso(back)&&back>ci)?diffD(ci,back):0, sum=F.n[0]+F.n[1]+F.n[2], S=eff(F,g), end=isIso(ci)?addD(ci,sum):'';   /* tn: nights from the first hotel night to the flight back */
     var MK=hotelList('makkah',ci,end), MD=hotelList('madinah',ci,end);
     var d1=ci, d2=isIso(ci)?addD(ci,F.n[0]):'', d3=isIso(ci)?addD(ci,F.n[0]+F.n[1]):'';
     var h='<div class="wh"><h2>'+E(String(g.from||'')+' to '+String(g.to||''))+'</h2><span class="fno">'+E((String(g.airline||'')+' '+String(g.fnum||'')).trim())+'</span><span>'+E(dl(iso10(g.dep))+(isIso(iso10(g.ret))?', back '+dl(iso10(g.ret)):''))+' · '+(parseInt(g.seats)||0)+' seats, '+seatsOpen(g)+' open</span>'+
-        '<div class="sw"><button type="button" class="switch'+(F.live?' y':'')+'" data-act="toggle" aria-pressed="'+(F.live?'true':'false')+'">'+(F.live?'Ready for agents':'Hidden from agents')+' <span class="tg"></span></button><small>'+(F.live?'sub-agents see this flight in their Flight packages tab':'sub-agents do not see this flight')+'</small></div></div>';
+        '<div class="sw"><button type="button" class="switch'+(F.show?' y':'')+'" data-act="toggle" aria-pressed="'+(F.show?'true':'false')+'">'+(F.show?'Ready for agents':'Hidden from agents')+' <span class="tg"></span></button><small>'+(F.show?'sub-agents see this flight in their Flight packages tab':'sub-agents do not see this flight')+'</small></div></div>';
     h+='<div class="grid2"><div class="box"><h4>Hotel packages <small>the rate builds itself from your Hotel rates, visa and ticket</small></h4>';
     h+='<div class="nights"><div class="a"><span>Makkah</span><input type="number" min="0" max="60" data-n="0" value="'+F.n[0]+'" aria-label="Nights in Makkah, first stay"><small>'+(F.n[0]?nts(F.n[0])+', '+ds(d1)+' → '+ds(d2):'no nights')+'</small></div><div class="b"><span>Madinah</span><input type="number" min="0" max="60" data-n="1" value="'+F.n[1]+'" aria-label="Nights in Madinah"><small>'+(F.n[1]?nts(F.n[1])+', '+ds(d2)+' → '+ds(d3):'no nights')+'</small></div><div class="c"><span>Makkah</span><input type="number" min="0" max="60" data-n="2" value="'+F.n[2]+'" aria-label="Nights in Makkah, second stay"><small>'+(F.n[2]?nts(F.n[2])+', '+ds(d3)+' → '+ds(end):'no nights')+'</small></div></div>';
     h+='<div class="ninfo"><label>First hotel night <input type="date" data-f="ci" value="'+E(ci)+'"></label><span'+((tn&&sum!==tn)?' class="bad"':'')+'>'+nts(sum)+' in the packages'+(tn?', '+nts(tn)+' until the flight back'+((sum!==tn)?'. These do not match.':''):'')+'</span></div>';
@@ -18067,10 +18231,10 @@ select.rm-locked{opacity:.55;pointer-events:none;background:#EEF2EF}
       '<hr><span>Infant ticket (PKR)</span>'+box('inf',S)+
       '<span>Infant visa (SAR)</span>'+box('infVisa',S)+
       '<span>Infant, your own figure</span><input type="number" min="0" step="any" data-f="infFix" value="'+(S.infFix||'')+'" placeholder="auto">'+
-      '<div class="calc" data-t="inf" data-price="'+I.price+'">Infant: <b>PKR '+f0(I.price)+'</b>'+(I.fixed?' (typed by you)':' = '+f2(S.infVisa)+' × '+f2(S.pkr)+' + '+f0(S.inf)+(I.exact!=null&&Math.abs(I.price-I.exact)>1e-6?' = '+f2(I.exact)+', '+roundWords(S):''))+'</div>'+
+      '<div class="calc" data-t="inf" data-price="'+I.price+'">Infant: <b>PKR '+f0(I.price)+'</b>'+(I.fixed?' (typed by you)':' = '+f2(S.infVisa)+' × '+f2(S.pkr)+' + '+f0(S.inf)+(I.exact!=null&&Math.abs(I.price-I.exact)>1e-6?' = '+f2(I.exact)+', '+roundWords(S):''))+((!(S.inf>0)&&!(S.infFix>0))?'<br><span style="color:var(--red)">Not offered to agents: this flight has no infant ticket fare.</span>':'')+'</div>'+
       '</div><div class="hint">Agents will see only the final rates. Your cost, your profit and the supplier are never shown to them.</div>'+
       '<button type="button" class="rm" data-act="remove">Remove the packages from this flight</button></div></div>';
-    return h; }
+    return h+bookingsHtml(g); }
   function workingHtml(F,g,S){ if(!F.opts.length) return ''; var s=ST.sel; if(!s||!F.opts[s.i]){ s={i:0,ty:'s'}; ST.sel=s; }
     var o=F.opts[s.i], R=rate(F,g,o,s.ty), tyName=TY.filter(function(t){ return t[0]===s.ty; })[0][1], ttl=E((o.mk||'Makkah hotel')+' + '+(o.md||'Madinah hotel')+', '+tyName);
     if(!R.ok) return '<div class="sum" data-t="working"><h5>'+ttl+'</h5><div style="font-size:13px">'+E(R.why)+'</div></div>';
@@ -18085,7 +18249,7 @@ select.rm-locked{opacity:.55;pointer-events:none;background:#EEF2EF}
     return h; }
   function render(){ var sc=mount(); if(!sc) return; if(!admin()){ sc.innerHTML='<div class="fp"><div class="fp-work" style="grid-column:1/-1"><div class="fp-empty"><div><b>Admin only</b>Flight packages are set up by the admin.</div></div></div></div>'; return; }
     if(ST.gid!=null&&(!flightOf(ST.gid)||!grp(ST.gid))) ST.gid=null;
-    if(ST.gid==null){ var t=today(), L=store().flights.filter(function(F){ var g=grp(F.gid); return g&&iso10(g.dep)>=t; }); if(L.length===1) ST.gid=L[0].gid; }
+    if(ST.gid==null&&!ST.all){ var t=today(), L=store().flights.filter(function(F){ var g=grp(F.gid); return g&&iso10(g.dep)>=t; }); if(L.length===1) ST.gid=L[0].gid; }
     var act=document.activeElement, key='', twin=false;
     if(act&&sc.contains(act)&&act.getAttribute){ var real=act;
       if(!act.getAttribute('data-f')&&act.parentNode&&/\btd-wrap\b/.test(act.parentNode.className||'')&&act.parentNode.nextElementSibling){ real=act.parentNode.nextElementSibling; twin=true; }   /* the typed-date box of the app stands in for the date field */
@@ -18095,17 +18259,29 @@ select.rm-locked{opacity:.55;pointer-events:none;background:#EEF2EF}
     try{ if(typeof enhanceDates==='function') enhanceDates(sc); }catch(x){}
     if(key){ var e=sc.querySelector(key); if(e&&twin&&e._twin) e=e._twin; if(e){ try{ e.focus({preventScroll:true}); }catch(x){} } }
     try{ if(Math.abs(window.pageYOffset-y)>2) window.scrollTo(0,y); }catch(x){} }
-  function later(){ setTimeout(render,0); }                                   /* after the cursor has moved to the next box */
+  /* after the cursor has moved to the next box. When that happens because a button is being pressed, the screen is redrawn only after
+     the click, otherwise the button would be replaced under the finger and the click lost. */
+  var DOWN=false, WAIT=false;
+  document.addEventListener('pointerdown',function(){ DOWN=true; },true);
+  ['pointerup','pointercancel'].forEach(function(n){ document.addEventListener(n,function(){ DOWN=false; if(WAIT){ WAIT=false; setTimeout(render,0); } },true); });
+  function later(){ if(DOWN) WAIT=true; else setTimeout(render,0); }
   function onClick(ev){ if(!admin()) return; var b=ev.target.closest&&ev.target.closest('[data-act]'); if(!b) return; var a=b.getAttribute('data-act'), F=ST.gid!=null?flightOf(ST.gid):null, i=parseInt(b.getAttribute('data-i'));
-    if(a==='open'){ ST.gid=b.getAttribute('data-gid'); ST.sel=null; render(); return; }
+    if(a==='open'){ ST.gid=b.getAttribute('data-gid'); ST.sel=null; ST.all=false; render(); return; }
+    if(a==='bk-all'){ ST.gid=null; ST.all=true; ST.sel=null; render(); return; }
+    if(a==='bk-view'){ var vid=b.getAttribute('data-id'); BK.openRow=(BK.openRow===vid?null:vid); render(); return; }
+    if(a==='bk-ok'){ decide(b.getAttribute('data-id'),'confirmed'); return; }
+    if(a==='bk-back'){ decide(b.getAttribute('data-id'),'pending'); return; }
+    if(a==='bk-no'){ if(confirm('Cancel this booking?\n\nIts seats become open again. You can put it back to pending later.')) decide(b.getAttribute('data-id'),'cancelled'); return; }
+    if(a==='bk-refresh'){ loadBookings().then(function(){ if(!typing()) render(); }); render(); return; }
+    if(a==='rules'){ rulesHelp(); return; }
     if(a==='preview'){ try{ if(window.FPAG) FPAG.preview(forAgents()); }catch(e){} return; }
     if(a==='add'){ var p=$('s-fpkg').querySelector('[data-pick]'), g=p?grp(p.value):null; if(!g||flightOf(g.id)) return; store().flights.push(defaults(g)); ST.gid=g.id; ST.sel=null; persist(); render(); return; }
     if(!F) return;
     if(a==='pair'){ F.opts.push({mk:'',md:''}); ST.sel={i:F.opts.length-1,ty:'s'}; persist(); render(); }
-    else if(a==='del'){ if(!F.opts[i]) return; F.opts.splice(i,1); ST.sel=null; if(!F.opts.length) F.live=false; persist(); render(); }
+    else if(a==='del'){ if(!F.opts[i]) return; F.opts.splice(i,1); ST.sel=null; if(!F.opts.length) F.show=false; persist(); render(); }
     else if(a==='cell'){ ST.sel={i:i,ty:b.getAttribute('data-ty')}; render(); }
     else if(a==='follow'){ var k=b.getAttribute('data-k'); if(FOLLOW.indexOf(k)>=0){ delete F.set[k]; persist(); render(); } }
-    else if(a==='toggle'){ if(!F.live){ var g2=grp(F.gid), bad=!F.opts.length||F.opts.some(function(o){ return TY.every(function(t){ return !rate(F,g2,o,t[0]).ok; }); }); if(bad){ try{ toast('Every hotel pair needs a rate first','err'); }catch(e){} return; } } F.live=!F.live; persist(); render(); }
+    else if(a==='toggle'){ if(!F.show){ var g2=grp(F.gid), bad=!F.opts.length||F.opts.some(function(o){ return TY.every(function(t){ return !rate(F,g2,o,t[0]).ok; }); }); if(bad){ try{ toast('Every hotel pair needs a rate first','err'); }catch(e){} return; } } F.show=!F.show; persist(); render(); }
     else if(a==='remove'){ if(!confirm('Remove the packages from this flight?\n\nThe flight itself stays in Groups.')) return; var S=store(); S.flights=S.flights.filter(function(x){ return x!==F; }); ST.gid=null; ST.sel=null; persist(); render(); } }
   function onChange(ev){ if(!admin()) return; var t=ev.target, F=ST.gid!=null?flightOf(ST.gid):null; if(!t||!t.getAttribute||!F) return;
     if(t.getAttribute('data-n')!=null){ var v=parseInt(t.value); F.n[+t.getAttribute('data-n')]=(isFinite(v)&&v>0)?Math.min(v,60):0; persist(); later(); return; }
@@ -18121,13 +18297,13 @@ select.rm-locked{opacity:.55;pointer-events:none;background:#EEF2EF}
 
   /* ---------- the menu and the screen ---------- */
   try{ if(typeof NM!=='undefined') NM.fpkg={i:'ti-plane-departure',t:'Flight Packages'}; }catch(e){}
-  function showNav(){ var n=$('nav-fpkg'); if(n) n.style.display=admin()?'':'none'; }
+  function showNav(){ var n=$('nav-fpkg'); if(n) n.style.display=admin()?'':'none'; badge(); }
   (function(){ var o=window.nav; if(typeof o!=='function'||o.__fp) return; var w=function(s){ if(s==='fpkg'){ if(!admin()){ try{ toast('Flight packages are set up by the admin','err'); }catch(e){} return; } mount(); }
-      var r=o.apply(this,arguments); if(s==='fpkg') render(); return r; }; w.__fp=1; window.nav=w; })();
+      var r=o.apply(this,arguments); if(s==='fpkg'){ render(); if(Date.now()-BK.at>20000) loadBookings(); } return r; }; w.__fp=1; window.nav=w; })();
   (function(){ var o=window.applyRolePermissions; if(typeof o!=='function'||o.__fp) return; var w=function(){ var r=o.apply(this,arguments); try{ showNav(); }catch(e){} return r; }; w.__fp=1; window.applyRolePermissions=w; })();
   (function(){ var o=window.startApp; if(typeof o!=='function'||o.__fp) return; var w=function(){ var r=o.apply(this,arguments); try{ showNav(); }catch(e){} return r; }; w.__fp=1; window.startApp=w; })();
   if(typeof CLOUD!=='undefined'&&CLOUD&&typeof CLOUD.applyRemote==='function'&&!CLOUD.applyRemote.__fp){ var oa=CLOUD.applyRemote; CLOUD.applyRemote=function(){ var r=oa.apply(this,arguments); try{ var sc=$('s-fpkg'), ae=document.activeElement; if(sc&&sc.classList.contains('active')&&!(ae&&sc.contains(ae)&&/^(INPUT|SELECT)$/.test(ae.tagName))) render(); }catch(e){} return r; }; CLOUD.applyRemote.__fp=1; }
-  window.FPKG={render:render,store:store,forAgents:forAgents,verifyAgents:verifyAgents,eff:eff,rate:rate,child:child,infant:infant,rateOn:rateOn,hotelSar:hotelSar,periodOn:periodOn,hotels:hotelList,state:function(){ return ST; },flight:flightOf,group:grp,checkIn:checkIn};
+  window.FPKG={AV:AV,render:render,store:store,shown:shown,passive:function(){ return PASSIVE; },forAgents:forAgents,verifyAgents:verifyAgents,agentsReady:agentsReady,loadBookings:loadBookings,bookings:function(){ return BK; },decide:decide,held:held,eff:eff,rate:rate,child:child,infant:infant,rateOn:rateOn,hotelSar:hotelSar,periodOn:periodOn,hotels:hotelList,state:function(){ return ST; },flight:flightOf,group:grp,checkIn:checkIn};
 })();
 </script>
 <style id="v138-fpa-css">
@@ -18221,27 +18397,108 @@ select.rm-locked{opacity:.55;pointer-events:none;background:#EEF2EF}
 .fpa-rate.na{cursor:default;opacity:.6}.fpa-rate.na b{font-weight:600;color:#9A927C;font-size:12.5px;letter-spacing:0;margin-top:6px}
 .fpa-kids{grid-column:1/-1;display:flex;gap:6px 18px;font-size:12.5px;color:var(--mut);flex-wrap:wrap}.fpa-kids b{color:var(--ink);font-weight:700}.fpa-kids .r{margin-left:auto}
 .fpa-sel{grid-column:1/-1;background:var(--e50);border-radius:12px;padding:9px 12px;font-size:13px;color:var(--e700);font-weight:600}.fpa-sel b{color:var(--e900);font-weight:800}
+.fpa-sel{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap}.fpa-sel em{font-style:normal;color:var(--red);font-weight:700}
+.fpa-go{border:0;border-radius:12px;padding:10px 16px;font-size:14px;font-weight:800;display:inline-flex;align-items:center;gap:8px;background:linear-gradient(180deg,#F1DCA2,#D2AB52);color:#2A2209;box-shadow:0 10px 20px -12px rgba(138,104,28,.9);cursor:pointer}
 .fpa-how{margin-top:14px;font-size:13px;color:var(--mut)}
+.fpa-mine{margin:20px 28px 0;background:#fff;border:1px solid #EADFC6;border-radius:20px;padding:14px 18px 6px;box-shadow:0 14px 30px -26px rgba(6,40,32,.5)}
+.fpa-mine .mh{display:flex;align-items:baseline;gap:10px;margin-bottom:2px}.fpa-mine .mh b{font-family:'Marcellus',Georgia,serif;font-weight:400;font-size:20px}.fpa-mine .mh span{font-size:12.5px;color:var(--mut)}
+.fpa-mine .mrow{display:grid;grid-template-columns:86px minmax(0,1.4fr) minmax(0,1fr) auto 128px auto;gap:6px 14px;align-items:center;padding:11px 0;border-top:1px solid #EFE7D4;font-size:13.5px}
+.fpa-mine .mrow:nth-child(2){border-top:0}
+.fpa-mine .code{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12.5px;font-weight:500;color:var(--g700)}
+.fpa-mine b{font-weight:700}.fpa-mine small{display:block;font-size:12px;color:var(--mut);font-weight:500;line-height:1.35}
+.fpa-mine .mrow>div{min-width:0}
+.fpa-mine .st{font-size:12px;font-weight:800;border-radius:20px;padding:4px 11px;white-space:nowrap}
+.fpa-mine .st.pending{background:#FBEFCB;color:#7A5A00}.fpa-mine .st.confirmed{background:var(--e50);color:var(--e600)}.fpa-mine .st.cancelled{background:#F1ECE0;color:#8B8571}
+.fpa-mine .tot{text-align:right;white-space:nowrap;font-weight:800}
+.fpa-mine .act{display:flex;gap:6px;justify-content:flex-end;min-width:10px}
+.fpa-mine .act button{border:1px solid #D9CFB6;background:#fff;border-radius:10px;padding:7px 12px;font-size:12.5px;font-weight:700;color:#4A5A52;cursor:pointer}
+.fpa-top{display:flex;align-items:center;gap:14px;padding:16px 28px;background:linear-gradient(90deg,var(--e950),var(--e800));color:#fff;flex-wrap:wrap}
+.fpa-top>button{border:0;background:transparent;color:#fff;font-size:14px;font-weight:700;display:inline-flex;align-items:center;gap:6px;cursor:pointer;padding:6px 4px}
+.fpa-steps{display:flex;align-items:center;gap:12px;margin:0 auto;font-size:13.5px;font-weight:700;color:#9DBBAE;flex-wrap:wrap}
+.fpa-steps span{display:inline-flex;align-items:center}
+.fpa-steps i{font-style:normal;width:26px;height:26px;border-radius:50%;display:inline-grid;place-items:center;font-size:12.5px;font-weight:800;margin-right:8px;border:1.5px solid #5E8576}
+.fpa-steps .d{color:#fff}.fpa-steps .d i{background:var(--e500);border-color:var(--e500)}
+.fpa-steps .c{color:#fff}.fpa-steps .c i{background:linear-gradient(180deg,#F1DCA2,#CDA54C);border-color:transparent;color:#2A2209}
+.fpa-steps hr{width:44px;border:0;border-top:1.5px dashed #5E8576;margin:0}
+.fpa-left{font-size:13.5px;font-weight:700;color:var(--g300);white-space:nowrap}
+.fpa-bk{display:grid;grid-template-columns:390px minmax(0,1fr);gap:26px;padding:26px 28px 34px;align-items:start}
+.fpa-jr{position:relative;border-radius:24px;background:linear-gradient(165deg,#0F5E48 0%,var(--e800) 40%,var(--e950) 100%);color:#fff;padding:22px 22px 20px;overflow:hidden;box-shadow:0 34px 60px -34px rgba(4,26,20,.9)}
+.fpa-jr:before{content:'';position:absolute;inset:0;background-image:var(--star);background-size:56px 56px;opacity:.12;pointer-events:none}
+.fpa-jr>*{position:relative}
+.fpa-jr .j-top{display:flex;align-items:center;gap:12px}.fpa-jr .fpa-medal{box-shadow:0 0 0 3px rgba(255,255,255,.14)}
+.fpa-jr .j-top b{font-size:15px;display:block}.fpa-jr .j-top small{color:#BFD6CB;font-size:12.5px}
+.fpa-jr .j-route{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;margin:16px 0 4px}
+.fpa-jr .j-route b{font-family:'Marcellus',Georgia,serif;font-weight:400;font-size:38px;line-height:1;display:block}.fpa-jr .j-route small{display:block;color:#BFD6CB;font-size:12px;margin-top:4px}
+.fpa-jr .j-route .r{text-align:right}.fpa-jr .j-arc{height:1px;border-top:1.5px dashed rgba(233,206,139,.6)}
+.fpa-jr .j-tl{margin:14px 0 2px;padding:0;list-style:none;position:relative}
+.fpa-jr .j-tl:before{content:'';position:absolute;left:15px;top:14px;bottom:14px;border-left:1.5px dashed rgba(233,206,139,.5)}
+.fpa-jr .j-tl li{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:12px;align-items:center;padding:7px 0;position:relative}
+.fpa-jr .ic{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--e950);border:1.5px solid var(--g400);color:var(--g300)}
+.fpa-jr .j-tl b{display:block;font-size:14px;font-weight:700}.fpa-jr .j-tl small{color:#BFD6CB;font-size:12.5px}
+.fpa-jr .n{font-size:12px;font-weight:700;color:var(--g300);background:rgba(233,206,139,.12);border:1px solid rgba(233,206,139,.35);border-radius:20px;padding:3px 10px;white-space:nowrap}
+.fpa-jr .j-rows{margin-top:12px;border-top:1px solid rgba(233,206,139,.3);padding-top:10px;font-size:13.5px}
+.fpa-jr .j-rows div{display:flex;justify-content:space-between;gap:12px;padding:4px 0;color:#D7E8E0}.fpa-jr .j-rows b{color:#fff;font-weight:700;text-align:right}
+.fpa-jr .j-total{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-top:10px;padding-top:12px;border-top:1px dashed rgba(233,206,139,.45)}
+.fpa-jr .j-total small{color:#BFD6CB;font-size:12.5px;padding-bottom:8px}.fpa-jr .fpa-price{margin:0}
+.fpa-jr .j-pend{margin-top:14px;background:rgba(233,206,139,.12);border:1px solid rgba(233,206,139,.4);border-radius:14px;padding:10px 12px;font-size:12.5px;color:#F1E3BC;display:flex;gap:10px;line-height:1.45}.fpa-jr .j-pend svg{flex:none;margin-top:1px}
+.fpa-who{min-width:0}
+.fpa-who h2{font-family:'Marcellus',Georgia,serif;font-weight:400;font-size:30px;margin:2px 0 4px;color:var(--ink)}
+.fpa-who>p{margin:0 0 16px;color:var(--mut);font-size:14px;line-height:1.5}
+.fpa-hr{display:grid;grid-template-columns:1.3fr 1fr 190px;gap:14px;margin-bottom:18px}
+.fpa-who label,.fpa-fld>span{display:block;font-size:12px;font-weight:600;color:var(--mut);margin:0}
+.fpa-who input,.fpa-who select{display:block;width:100%;height:auto;margin-top:5px;background:#fff;border:1px solid #E1D8C2;border-radius:12px;padding:10px 12px;font-family:inherit;font-weight:700;font-size:14.5px;color:var(--ink);box-shadow:none;outline:0}
+.fpa-who input:focus,.fpa-who select:focus{border-color:var(--e600);box-shadow:0 0 0 3px rgba(23,128,95,.22)}
+.fpa-who .td-wrap{display:block!important;margin-top:5px}.fpa-who .td-wrap input{margin-top:0}
+.fpa-step{display:grid;grid-template-columns:46px 1fr 46px;background:#fff;border:1px solid #E1D8C2;border-radius:12px;overflow:hidden;min-height:44px;align-items:stretch;text-align:center;margin-top:5px}
+.fpa-step button{border:0;font-weight:800;font-size:20px;color:var(--e600);background:var(--e50);cursor:pointer}.fpa-step button[disabled]{color:#B9AE93;background:#F4EFE1;cursor:default}
+.fpa-step b{font-size:17px;align-self:center}
+.fpa-pg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.fpa-pp{border-radius:18px;background:#fff;border:1px solid #E6DCC2;overflow:hidden;box-shadow:0 18px 34px -28px rgba(6,40,32,.6)}
+.fpa-pp .pp-h{display:flex;align-items:center;gap:10px;padding:9px 12px;background:linear-gradient(90deg,var(--e800),#0F5E48);color:#fff;font-size:12.5px;font-weight:700}
+.fpa-pp.ok .pp-h span:first-child:after{content:'  ✓';color:var(--g300)}
+.fpa-pp .pp-h select{width:auto;margin:0 0 0 auto;padding:5px 8px;font-size:12.5px;border-radius:9px;border-color:transparent}
+.fpa-pp .pp-x{border:0;background:rgba(255,255,255,.14);color:#fff;border-radius:8px;width:28px;height:28px;font-weight:800;cursor:pointer}
+.fpa-pp .pp-h span:first-child{white-space:nowrap}
+.fpa-pp .pp-b{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 12px;padding:13px 13px 12px;background:linear-gradient(180deg,#fff,#FBF8EF)}
+.fpa-pp .w2{grid-column:1/-1}
+.fpa-pp .pp-b input,.fpa-pp .pp-b select{padding:9px 10px;font-size:14px;border-radius:10px}
+.fpa-pp .pp-s{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}
+.fpa-pp .pp-s small{font-size:12px;color:var(--red);font-weight:600;line-height:1.35}
+.fpa-scan{display:inline-flex;align-items:center;gap:8px;border:0;background:linear-gradient(135deg,#0F5E48,#083A2D);color:#fff;border-radius:11px;padding:10px 14px;font-weight:800;font-size:13px;cursor:pointer;white-space:nowrap}
+.fpa-send{margin-top:18px;display:flex;align-items:center;justify-content:space-between;gap:12px 16px;flex-wrap:wrap;background:#fff;border:1px solid #E6DCC2;border-radius:18px;padding:14px 16px 14px 20px}
+.fpa-send b{font-size:14px;display:block}.fpa-send small{color:var(--mut);font-size:13px;line-height:1.4}.fpa-send .bad{color:var(--red);font-weight:700}
+.fpa-send-b{border:0;border-radius:14px;padding:13px 24px;font-size:15px;font-weight:800;background:linear-gradient(180deg,#F1DCA2,#CDA54C);color:#2A2209;box-shadow:0 14px 24px -14px rgba(138,104,28,.9);display:inline-flex;gap:10px;align-items:center;cursor:pointer}
+.fpa-send-b[disabled]{opacity:.6;cursor:default}
+.fpa-done{max-width:560px;margin:34px auto 40px;background:#fff;border:1px solid #EADFC6;border-radius:24px;padding:30px 28px;text-align:center;box-shadow:0 30px 60px -38px rgba(6,40,32,.55)}
+.fpa-done .tick{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;margin:0 auto 12px;background:linear-gradient(180deg,#1A8A66,#0F5E48);color:#fff}
+.fpa-done h2{font-family:'Marcellus',Georgia,serif;font-weight:400;font-size:30px;margin:0 0 6px}
+.fpa-done p{margin:0 0 16px;color:#4A5A52;font-size:14px;line-height:1.55}.fpa-done .code{font-family:'JetBrains Mono',ui-monospace,monospace;font-weight:500;color:var(--g700)}
+.fpa-done .sum{text-align:left;border-top:1px dashed #E6DCC2;margin-bottom:18px}.fpa-done .sum div{display:flex;justify-content:space-between;gap:14px;padding:8px 0;border-bottom:1px dashed #E6DCC2;font-size:13.5px;color:var(--mut)}.fpa-done .sum b{color:var(--ink);text-align:right}
 #fpa-preview{position:fixed;inset:0;z-index:100040;background:rgba(4,26,20,.72);overflow:auto;padding:0 18px 40px}
 #fpa-preview .pv-bar{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:12px;max-width:1240px;margin:0 auto 14px;padding:12px 16px;color:#fff;font-size:14px;font-weight:700;background:#06241C;border-radius:0 0 16px 16px;box-shadow:0 10px 24px -12px rgba(0,0,0,.6)}
 #fpa-preview .pv-bar span{flex:1}#fpa-preview .pv-bar small{display:block;font-weight:500;color:#BFD6CB;font-size:12.5px}
 #fpa-preview .pv-bar button{border:0;border-radius:12px;padding:10px 18px;font-weight:800;font-size:13.5px;background:#fff;color:#062820;cursor:pointer;font-family:inherit}
 #fpa-preview .fpa{max-width:1240px;margin:0 auto}
-@media(max-width:1380px){.fpa-opt{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:1380px){.fpa-opt{grid-template-columns:minmax(0,1fr)}.fpa-bk{grid-template-columns:340px minmax(0,1fr)}.fpa-pg{grid-template-columns:minmax(0,1fr)}.fpa-mine .mrow{grid-template-columns:86px minmax(0,1fr) auto 128px}.fpa-mine .mrow>div:nth-of-type(2){grid-column:2/-1;grid-row:2}.fpa-mine .act{grid-column:1/-1;justify-content:flex-start}.fpa-mine .act:empty{display:none}}
 @media(max-width:1100px){.fpa-pass{grid-template-columns:minmax(0,1fr)}.fpa-stub,.fpa-pass.open .fpa-stub{border-radius:0 0 24px 24px;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 16px;padding:16px 22px}.fpa-pass.open .fpa-stub{border-radius:0}.fpa-stub:after{left:16px;right:16px;top:-1px;bottom:auto;border-left:0;border-top:2px dashed rgba(233,206,139,.55)}.fpa-cta{width:auto;margin-top:0}.fpa-price{font-size:30px}.fpa-sky{opacity:.55}}
-@media(max-width:700px){.fpa{border-radius:18px}.fpa-txt{padding:24px 18px 22px}.fpa-txt h1{font-size:30px}.fpa-txt h1 i{font-size:34px}.fpa-sky{opacity:.3;max-width:90%}.fpa-bar{padding:14px 12px 0}.fpa-list{padding:0 12px 24px}.fpa-note{margin:16px 12px 22px}.fpa-main{padding:16px 14px}.fpa-pt b{font-size:34px}.fpa-route{gap:10px}.fpa-seat{margin-left:0}.fpa-map{grid-template-columns:repeat(20,5px);gap:2px}.fpa-map i{width:5px;height:7px}.fpa-pk{padding:14px 12px 18px}.fpa-hotels{grid-template-columns:minmax(0,1fr)}.fpa-rates{grid-template-columns:repeat(2,minmax(0,1fr))}.fpa-stay{margin-left:0;width:100%}.fpa-stay i{flex:1;text-align:center;padding:6px 4px;font-size:12px}.fpa-kids .r{margin-left:0}.fpa-soon{margin-left:0}}
+@media(max-width:1000px){.fpa-bk{grid-template-columns:minmax(0,1fr)}.fpa-hr{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.fpa-hr .fpa-fld{grid-column:1/-1}}
+@media(max-width:700px){.fpa-mine{margin:14px 12px 0;padding:12px 12px 4px}.fpa-pp .pp-h select{max-width:150px}.fpa-mine .mrow{grid-template-columns:minmax(0,1fr) auto}.fpa-mine .mrow .code{grid-column:1}.fpa-mine .mrow>div{grid-column:1/-1}.fpa-mine .tot{text-align:left}.fpa-top{padding:12px}.fpa-steps hr{width:16px}.fpa-steps{gap:6px;font-size:12px}.fpa-bk{padding:16px 12px 24px}.fpa-hr{grid-template-columns:minmax(0,1fr)}.fpa-done{margin:20px 12px 26px;padding:22px 16px}.fpa-who h2{font-size:24px}
+.fpa{border-radius:18px}.fpa-txt{padding:24px 18px 22px}.fpa-txt h1{font-size:30px}.fpa-txt h1 i{font-size:34px}.fpa-sky{opacity:.3;max-width:90%}.fpa-bar{padding:14px 12px 0}.fpa-list{padding:0 12px 24px}.fpa-note{margin:16px 12px 22px}.fpa-main{padding:16px 14px}.fpa-pt b{font-size:34px}.fpa-route{gap:10px}.fpa-seat{margin-left:0}.fpa-map{grid-template-columns:repeat(20,5px);gap:2px}.fpa-map i{width:5px;height:7px}.fpa-pk{padding:14px 12px 18px}.fpa-hotels{grid-template-columns:minmax(0,1fr)}.fpa-rates{grid-template-columns:repeat(2,minmax(0,1fr))}.fpa-stay{margin-left:0;width:100%}.fpa-stay i{flex:1;text-align:center;padding:6px 4px;font-size:12px}.fpa-kids .r{margin-left:0}.fpa-soon{margin-left:0}}
 </style>
 <script id="v138-flight-packages-agent">
 /* FLIGHT PACKAGES — what a sub-agent sees.
    The office publishes one small list for agents: the flights that are switched to "Ready", their hotel pairs and the
    FINAL rates per person. Nothing else is in that list: no cost, no profit, no supplier, no ticket fare.
-   This screen only reads that list and shows it. (Booking from here is the next step.) */
+   This screen reads that list and shows it. When the office has opened booking, the agent picks a rate, lists his
+   passengers and sends the booking. It is saved under the agent's own name in the cloud (/ws/fp/book/{agent}/{booking})
+   as Pending, and the office confirms or cancels it. */
 (function(){
   var SKY='<svg class="fpa-sky" aria-hidden="true" viewBox="0 0 760 330" preserveAspectRatio="xMaxYMax slice"><defs><linearGradient id="fpa-gd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F3E4B8"/><stop offset="1" stop-color="#C0963A"/></linearGradient><linearGradient id="fpa-bk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#17805F"/><stop offset="1" stop-color="#0C4D3B"/></linearGradient><linearGradient id="fpa-fr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0A4233"/><stop offset="1" stop-color="#041A14"/></linearGradient><radialGradient id="fpa-glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#F3E4B8" stop-opacity=".55"/><stop offset="1" stop-color="#F3E4B8" stop-opacity="0"/></radialGradient></defs><circle cx="250" cy="96" r="120" fill="url(#fpa-glow)" opacity=".45"/><path d="M262 62a34 34 0 1 0 21 59 28 28 0 1 1-21-59z" fill="url(#fpa-gd)"/><g fill="#F3E4B8"><circle cx="420" cy="40" r="1.6"/><circle cx="470" cy="92" r="1.2"/><circle cx="520" cy="30" r="1.8"/><circle cx="690" cy="60" r="1.4"/><circle cx="720" cy="120" r="1.2"/><circle cx="360" cy="84" r="1.3"/><circle cx="300" cy="46" r="1.5"/><circle cx="250" cy="110" r="1.1"/><circle cx="560" cy="150" r="1.1"/></g><path d="M-70 250 C 90 120, 250 20, 418 96" fill="none" stroke="#E9CE8B" stroke-width="1.6" stroke-dasharray="3 8" stroke-linecap="round" opacity=".9"/><g transform="translate(168 96) rotate(-34) scale(1.5)" fill="#F3E4B8"><path d="M22 10l-9-1.5L8 1H5.5l2.5 7.2L3.5 8 2 5.6H0L1.2 10 0 14.4h2L3.5 12l4.5-.2L5.5 19H8l5-7.5 9-1.5z" transform="translate(-11 -10)"/></g><g fill="url(#fpa-bk)" opacity=".95"><rect x="300" y="196" width="60" height="134"/><rect x="368" y="176" width="46" height="154"/><rect x="510" y="176" width="46" height="154"/><rect x="564" y="196" width="60" height="134"/><rect x="420" y="150" width="84" height="180"/><rect x="436" y="92" width="52" height="60"/><polygon points="436,92 462,58 488,92"/><rect x="460" y="34" width="4" height="26"/></g><circle cx="462" cy="122" r="17" fill="#083A2D" stroke="url(#fpa-gd)" stroke-width="2.5"/><path d="M462 111v11l7 5" stroke="#F3E4B8" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M462 22a7 7 0 1 0 5 12 6 6 0 1 1-5-12z" fill="url(#fpa-gd)"/><g fill="#F3E4B8" opacity=".55"><rect x="310" y="210" width="4" height="6"/><rect x="322" y="226" width="4" height="6"/><rect x="340" y="214" width="4" height="6"/><rect x="378" y="194" width="4" height="6"/><rect x="394" y="212" width="4" height="6"/><rect x="520" y="198" width="4" height="6"/><rect x="540" y="216" width="4" height="6"/><rect x="576" y="212" width="4" height="6"/><rect x="600" y="230" width="4" height="6"/><rect x="432" y="170" width="4" height="6"/><rect x="452" y="186" width="4" height="6"/><rect x="476" y="172" width="4" height="6"/><rect x="490" y="196" width="4" height="6"/></g><g><rect x="640" y="150" width="12" height="180" fill="url(#fpa-bk)"/><rect x="635" y="186" width="22" height="7" fill="url(#fpa-gd)"/><rect x="637" y="228" width="18" height="6" fill="url(#fpa-gd)" opacity=".8"/><polygon points="640,150 646,118 652,150" fill="url(#fpa-gd)"/><rect x="726" y="170" width="12" height="160" fill="url(#fpa-bk)"/><rect x="721" y="204" width="22" height="7" fill="url(#fpa-gd)"/><polygon points="726,170 732,140 738,170" fill="url(#fpa-gd)"/><path d="M660 252a29 31 0 0 1 58 0z" fill="#1E9B70"/><rect x="687.5" y="206" width="3" height="16" fill="url(#fpa-gd)"/><path d="M689 198a5 5 0 1 0 3.5 8.5 4 4 0 1 1-3.5-8.5z" fill="url(#fpa-gd)"/><rect x="654" y="252" width="70" height="78" fill="url(#fpa-bk)"/></g><path d="M250 330V272h18a12 12 0 0 1 24 0h10a12 12 0 0 1 24 0h10a12 12 0 0 1 24 0h10a12 12 0 0 1 24 0h10a12 12 0 0 1 24 0h10a12 12 0 0 1 24 0h10a12 12 0 0 1 24 0h10a12 12 0 0 1 24 0h10a12 12 0 0 1 24 0h10a12 12 0 0 1 24 0h10a12 12 0 0 1 24 0h10a12 12 0 0 1 24 0h10a12 12 0 0 1 24 0h10a12 12 0 0 1 24 0h10a12 12 0 0 1 24 0h8v58z" fill="url(#fpa-fr)"/><g transform="translate(418 236)"><polygon points="0,10 62,0 88,8 88,94 0,94" fill="#0B0B0B"/><polygon points="62,0 88,8 88,94 62,94" fill="#161616"/><polygon points="0,30 62,21 88,28 88,40 62,33 0,42" fill="url(#fpa-gd)"/><rect x="26" y="52" width="16" height="42" fill="url(#fpa-gd)" opacity=".9"/><path d="M0 94h88" stroke="#E9CE8B" stroke-width="1.2" opacity=".6"/></g><rect x="232" y="328" width="520" height="3" rx="1.5" fill="#E9CE8B" opacity=".35"/></svg>', TH_MK='<svg class="fpa-th" aria-hidden="true" viewBox="0 0 62 62"><rect width="62" height="62" fill="url(#fpa-t1)"/><circle cx="48" cy="12" r="1.3" fill="#F3E4B8"/><circle cx="12" cy="10" r="1" fill="#F3E4B8"/><circle cx="30" cy="7" r="1" fill="#F3E4B8"/><ellipse cx="31" cy="50" rx="27" ry="6" fill="none" stroke="#E9CE8B" stroke-width=".8" opacity=".7"/><ellipse cx="31" cy="50" rx="20" ry="4" fill="none" stroke="#E9CE8B" stroke-width=".8" opacity=".5"/><polygon points="18,22 37,19 45,22 45,49 18,49" fill="#0B0B0B"/><polygon points="37,19 45,22 45,49 37,49" fill="#1A1A1A"/><polygon points="18,28 37,25 45,28 45,32 37,29.5 18,32.5" fill="#D8B45F"/><rect x="25" y="37" width="6" height="12" fill="#D8B45F"/></svg>', TH_MD='<svg class="fpa-th" aria-hidden="true" viewBox="0 0 62 62"><rect width="62" height="62" fill="url(#fpa-t2)"/><circle cx="48" cy="14" r="6" fill="#fff" opacity=".7"/><rect x="10" y="20" width="5" height="34" fill="#0C4D3B"/><polygon points="10,20 12.5,9 15,20" fill="#0C4D3B"/><rect x="8.5" y="29" width="8" height="2.6" fill="#8A681C"/><rect x="47" y="24" width="5" height="30" fill="#0C4D3B"/><polygon points="47,24 49.5,14 52,24" fill="#0C4D3B"/><rect x="45.5" y="32" width="8" height="2.6" fill="#8A681C"/><path d="M19 42a12 13 0 0 1 24 0z" fill="#17805F"/><rect x="30.3" y="23" width="1.4" height="7" fill="#8A681C"/><rect x="16" y="42" width="30" height="20" fill="#0C4D3B"/><path d="M21 62V52a3 3 0 0 1 6 0v10M28 62V52a3 3 0 0 1 6 0v10M35 62V52a3 3 0 0 1 6 0v10" fill="#F6E7BC" opacity=".85"/></svg>';
   var TY=[['s','Sharing',5],['q','Quad room',4],['t','Triple room',3],['d','Double room',2]];
   var CITY={ISB:'Islamabad',PEW:'Peshawar',LHE:'Lahore',KHI:'Karachi',MUX:'Multan',SKT:'Sialkot',UET:'Quetta',LYP:'Faisalabad',JED:'Jeddah',MED:'Madinah',RUH:'Riyadh',DMM:'Dammam',TIF:'Taif',DXB:'Dubai',SHJ:'Sharjah',AUH:'Abu Dhabi',DOH:'Doha',MCT:'Muscat',KWI:'Kuwait',BAH:'Bahrain',IST:'Istanbul'};
   var MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-  var S={data:null,at:0,busy:false,err:'',open:null,sector:'',sel:null,el:null,live:true};       /* the agent's own screen */
+  var S={data:null,at:0,busy:false,err:'',open:null,sector:'',sel:null,el:null,live:true,view:'list',form:null,sent:null,mine:[],mineAt:0,sending:false,msg:''};       /* the agent's own screen */
+  var PTY=[['A','Adult'],['C','Child with bed'],['N','Child without bed'],['I','Infant']], PTN={A:'Adult',C:'Child with bed',N:'Child without bed',I:'Infant'}, TYN={s:'Sharing',q:'Quad room',t:'Triple room',d:'Double room'}, BEDS={s:'a bed in a shared room',q:'4 beds',t:'3 beds',d:'2 beds'};
   function E(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function isIso(s){ return /^\d{4}-\d{2}-\d{2}$/.test(String(s||'')); }
   function f0(n){ return (Math.round(n)||0).toLocaleString('en-US'); }
@@ -18262,7 +18519,7 @@ select.rm-locked{opacity:.55;pointer-events:none;background:#EEF2EF}
         opts.push({mk:str(o.mk),md:str(o.md),mkd:str(o.mkd,60),mdd:str(o.mdd,60),p:p,c:c}); });
       if(!opts.length) return;
       out.push({gid:str(f.gid,40),air:str(f.air,40),fnum:str(f.fnum,16),rfnum:str(f.rfnum,16),from:str(f.from,12).toUpperCase(),to:str(f.to,12).toUpperCase(),dep:f.dep,depTime:str(f.depTime,8),arrTime:str(f.arrTime,8),ret:isIso(f.ret)?f.ret:'',retDepTime:str(f.retDepTime,8),retArrTime:str(f.retArrTime,8),
-        bag:str(f.bag,60),seats:int(f.seats),open:Math.min(int(f.open),int(f.seats)||int(f.open)),n:N,opts:opts,cwb:int(f.cwb),inf:int(f.inf)}); });
+        bag:str(f.bag,60),seats:int(f.seats),open:Math.min(int(f.open),int(f.seats)||int(f.open)),ci:(isIso(f.ci)?f.ci:f.dep),n:N,opts:opts,cwb:int(f.cwb),inf:int(f.inf)}); });
     out.sort(function(a,b){ return a.dep.localeCompare(b.dep)||a.gid.localeCompare(b.gid); }); return out; }
   function low(o){ var m=0; TY.forEach(function(ty){ var v=o.p[ty[0]]; if(v&&(!m||v<m)) m=v; }); return m; }
   function lowTy(f){ var m=0, k=''; f.opts.forEach(function(o){ TY.forEach(function(ty){ var v=o.p[ty[0]]; if(v&&(!m||v<m)){ m=v; k=ty[0]; } }); }); return {v:m,ty:k}; }
@@ -18281,7 +18538,8 @@ select.rm-locked{opacity:.55;pointer-events:none;background:#EEF2EF}
     var h='<div class="fpa-opt'+(best?' best':'')+'">'+(best?'<span class="fpa-rib">Lowest rate on this flight</span>':'')+'<div class="fpa-hotels">'+hotelHtml('mk',o.mk,o.mkd,f.n[0]+f.n[2])+hotelHtml('md',o.md,o.mdd,f.n[1])+'</div><div class="fpa-rates">'+
       TY.map(function(ty){ var v=o.p[ty[0]]; return v?'<button type="button" class="fpa-rate'+(on===ty[0]?' on':'')+'" data-act="rate" data-gid="'+E(f.gid)+'" data-i="'+i+'" data-ty="'+ty[0]+'" data-price="'+v+'" aria-pressed="'+(on===ty[0]?'true':'false')+'"><span class="beds">'+beds(ty[2])+'</span><small>'+ty[1]+'</small><b>'+f0(v)+'</b></button>':'<div class="fpa-rate na"><span class="beds">'+beds(ty[2])+'</span><small>'+ty[1]+'</small><b>not offered</b></div>'; }).join('')+'</div>';
     h+='<div class="fpa-kids">'+(f.cwb?'<span>Child without bed <b>PKR '+f0(f.cwb)+'</b></span>':'')+(f.inf?'<span>Infant <b>PKR '+f0(f.inf)+'</b></span>':'')+'<span class="r">All rates in PKR, per person</span></div>';
-    if(on){ var nm=TY.filter(function(t){ return t[0]===on; })[0][1]; h+='<div class="fpa-sel">'+nm+': adult <b>PKR '+f0(o.p[on])+'</b>'+(o.c[on]?' · child with a bed <b>PKR '+f0(o.c[on])+'</b>':'')+'</div>'; }
+    if(on){ var nm=TY.filter(function(t){ return t[0]===on; })[0][1], can=st.live&&st.book&&f.open>0;
+      h+='<div class="fpa-sel"><span>'+nm+': adult <b>PKR '+f0(o.p[on])+'</b>'+(o.c[on]?' · child with a bed <b>PKR '+f0(o.c[on])+'</b>':'')+'</span>'+(can?'<button type="button" class="fpa-go" data-act="book" data-gid="'+E(f.gid)+'" data-i="'+i+'" data-ty="'+on+'">Book this room <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>':(st.live&&st.book&&f.open<=0?'<em>No seat is open on this flight.</em>':''))+'</div>'; }
     return h+'</div>'; }
   function passHtml(st,f){ var open=!!st.open[f.gid], lt=lowTy(f), d=gap(today(),f.dep), tn=f.n[0]+f.n[1]+f.n[2], stay=[];
     if(f.n[0]) stay.push(['mk','Makkah '+nts(f.n[0])]); if(f.n[1]) stay.push(['md','Madinah '+nts(f.n[1])]); if(f.n[2]) stay.push(['mk','Makkah '+nts(f.n[2])]);
@@ -18301,17 +18559,19 @@ select.rm-locked{opacity:.55;pointer-events:none;background:#EEF2EF}
     h+='<div class="fpa-stub"><div><small>'+(lt.ty==='s'?'Sharing, per person, from':'Per person, from')+'</small><div class="fpa-price"><span>PKR</span>'+f0(lt.v)+'</div><small>'+f.opts.length+' hotel package'+(f.opts.length===1?'':'s')+' on this flight</small></div>'+
       '<button type="button" class="fpa-cta'+(open?' ghost':'')+'" data-act="toggle" data-gid="'+E(f.gid)+'" aria-expanded="'+(open?'true':'false')+'">'+(open?'Hide packages':'See '+(f.opts.length===1?'the package':f.opts.length+' packages'))+' <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="'+(open?'M6 15l6-6 6 6':'M6 9l6 6 6-6')+'"/></svg></button></div>';
     if(open){ var m=0, bi=-1; f.opts.forEach(function(o,i){ var v=low(o); if(!m||v<m){ m=v; bi=i; } });
-      h+='<div class="fpa-pk"><div class="fpa-pkh"><b>Choose your hotels</b><span>Tap a rate to see the adult and child figures.</span><div class="fpa-stay">'+stay.map(function(x){ return '<i class="'+x[0]+'">'+x[1]+'</i>'; }).join('')+'</div></div>'+
+      h+='<div class="fpa-pk"><div class="fpa-pkh"><b>Choose your hotels</b><span>'+(st.book?'Tap a rate, then press Book this room.':'Tap a rate to see the adult and child figures.')+'</span><div class="fpa-stay">'+stay.map(function(x){ return '<i class="'+x[0]+'">'+x[1]+'</i>'; }).join('')+'</div></div>'+
         f.opts.map(function(o,i){ return optHtml(st,f,o,i,f.opts.length>1&&i===bi); }).join('')+
-        '<div class="fpa-how">To book, send your passenger list to the office. Booking from this screen is coming soon.</div></div>'; }
+        '<div class="fpa-how">'+(st.book?'A booking goes to the office as Pending and holds your seats. The office confirms it.':'To book, send your passenger list to the office. Booking from this screen is coming soon.')+'</div></div>'; }
     return h+'</article>'; }
   /* the whole screen for one state: {data (published list or null), at, busy, err, open{}, sector, sel, live} */
-  function html(st){ var L=norm(st.data), secs={}, order=[];
+  function html(st){ st.book=!!(st.data&&typeof st.data==='object'&&st.data.book);
+    if(st.live&&st.view==='form'&&st.form) return DEFS+formHtml(st); if(st.live&&st.view==='sent'&&st.sent) return DEFS+sentHtml(st);
+    var L=norm(st.data), secs={}, order=[];
     L.forEach(function(f){ var k=sector(f); if(!secs[k]){ secs[k]=0; order.push(k); } secs[k]++; });
     if(st.sector&&!secs[st.sector]) st.sector='';
     if(!st.open) st.open={}; if(!st.first&&L.length){ st.first=true; st.open[L[0].gid]=true; }       /* the nearest flight starts open */
     var show=st.sector?L.filter(function(f){ return sector(f)===st.sector; }):L;
-    var h=DEFS+heroHtml(L)+'<div class="fpa-bar">'+(order.length>1?'<button type="button" class="fpa-tab'+(st.sector?'':' on')+'" data-act="sector" data-s="">All sectors<small>'+L.length+'</small></button>'+order.map(function(k){ return '<button type="button" class="fpa-tab'+(st.sector===k?' on':'')+'" data-act="sector" data-s="'+E(k)+'">'+E(k)+'<small>'+secs[k]+'</small></button>'; }).join(''):'')+
+    var h=DEFS+heroHtml(L)+(st.live?mineHtml(st):'')+'<div class="fpa-bar">'+(order.length>1?'<button type="button" class="fpa-tab'+(st.sector?'':' on')+'" data-act="sector" data-s="">All sectors<small>'+L.length+'</small></button>'+order.map(function(k){ return '<button type="button" class="fpa-tab'+(st.sector===k?' on':'')+'" data-act="sector" data-s="'+E(k)+'">'+E(k)+'<small>'+secs[k]+'</small></button>'; }).join(''):'')+
       '<span class="sp"></span>'+(st.at?'<span class="fpa-upd">Updated '+hm(st.at)+'</span>':'')+(st.live?'<button type="button" class="fpa-ref" data-act="refresh"'+(st.busy?' disabled':'')+'>'+(st.busy?'Loading…':'Refresh')+'</button>':'')+'</div>';
     if(st.err&&!L.length) h+='<div class="fpa-note err"><b>'+(st.err==='denied'?'This account cannot see flight packages':'The flight packages could not be loaded')+'</b>'+(st.err==='denied'?'Please ask the office to allow flights for your account.':'Check your internet connection and press Refresh.')+'</div>';
     else if(st.data===null&&st.busy) h+='<div class="fpa-note"><b>Loading the flight packages…</b>One moment.</div>';
@@ -18323,19 +18583,140 @@ select.rm-locked{opacity:.55;pointer-events:none;background:#EEF2EF}
       if(a==='toggle'){ st.open[gid]=!st.open[gid]; again(); }
       else if(a==='sector'){ st.sector=b.getAttribute('data-s')||''; again(); }
       else if(a==='rate'){ var i=parseInt(b.getAttribute('data-i'),10), ty=b.getAttribute('data-ty'); st.sel=(st.sel&&st.sel.gid===gid&&st.sel.i===i&&st.sel.ty===ty)?null:{gid:gid,i:i,ty:ty}; again(); }
-      else if(a==='refresh'&&st.live){ load(true); } }); }
+      else if(a==='refresh'&&st.live){ load(true); loadMine(true); }
+      else if(st.live) act(a,b); });
+    root.addEventListener('input',function(ev){ if(st.live) onField(ev); }); root.addEventListener('change',function(ev){ if(st.live) onField(ev); }); }
+
+  /* ---------- booking ---------- */
+  function me(){ try{ return String((window.currentUser&&currentUser.uid)||''); }catch(e){ return ''; } }
+  function myName(){ try{ var p=(window.__AG&&__AG.profile)||{}; return String((p.agent&&p.agent.company)||p.name||'').replace(/\s+/g,' ').trim().slice(0,60); }catch(e){ return ''; } }
+  function addDays(iso,n){ var d=new Date(iso+'T00:00:00Z'); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10); }
+  function ds(iso){ return isIso(iso)?(+iso.slice(8))+' '+MON[+iso.slice(5,7)-1]:''; }
+  function dmy(iso){ return isIso(iso)?ds(iso)+' '+iso.slice(0,4):''; }
+  function flightBy(gid){ var L=norm(S.data); for(var i=0;i<L.length;i++){ if(L[i].gid===String(gid)) return L[i]; } return null; }
+  function priceFor(T,t){ return t==='A'?T.rate:t==='C'?(T.cb||T.rate):t==='N'?T.cwb:T.inf; }
+  /* what a list of travellers comes to: an infant has no seat */
+  function tally(F){ var T=F.trip, c={A:0,C:0,N:0,I:0}, total=0; F.pax.forEach(function(p){ c[p.t]++; total+=priceFor(T,p.t); }); return {c:c,seats:c.A+c.C+c.N,total:total,n:F.pax.length,pp:F.pax.filter(function(p){ return p.name&&p.pp; }).length}; }
+  function paxWords(c){ var a=[]; if(c.A) a.push(c.A+' adult'+(c.A===1?'':'s')); var ch=c.C+c.N; if(ch) a.push(ch+' child'+(ch===1?'':'ren')); if(c.I) a.push(c.I+' infant'+(c.I===1?'':'s')); return a.join(' · ')||'no one yet'; }
+  function tripOf(f,o,ty){ return {gid:f.gid,air:f.air,fnum:f.fnum,rfnum:f.rfnum,from:f.from,to:f.to,dep:f.dep,depTime:f.depTime,arrTime:f.arrTime,ret:f.ret,retDepTime:f.retDepTime,retArrTime:f.retArrTime,bag:f.bag,ci:f.ci,n:f.n.slice(),mk:o.mk,md:o.md,ty:ty,rate:o.p[ty],cb:o.c[ty]||o.p[ty],cwb:f.cwb,inf:f.inf}; }
+  /* seats this booking may use: what is open on the flight now, plus the seats it already holds */
+  function openFor(F){ var f=flightBy(F.trip.gid), n=(f?f.open:0)+(F.was||0); return (f&&f.seats)?Math.min(n,f.seats):n; }
+  function blank(){ return {t:'A',name:'',pp:'',dob:'',exp:'',sex:''}; }
+  function digits(x){ return String(x||'').replace(/\D/g,''); }
+  /* why this booking cannot be sent yet ('' = it can) */
+  function check(F){ var K=tally(F), t=today(), open=openFor(F);
+    if(String(F.head||'').replace(/\s+/g,' ').trim().length<3) return 'Write the name of the family head.';
+    if(digits(F.phone).length<10) return 'Write the mobile number (at least 10 digits).';
+    if(!K.n) return 'Add at least one passenger.'; if(!K.c.A) return 'A booking needs at least one adult.';
+    if(K.seats>open) return open>0?('Only '+open+' seat'+(open===1?' is':'s are')+' open on this flight. This booking needs '+K.seats+'.'):'No seat is open on this flight any more.';
+    for(var i=0;i<F.pax.length;i++){ var p=F.pax[i], who='Passenger '+(i+1)+': ';
+      if(p.pp&&String(p.name).trim().length<3) return who+'write the name as in the passport.'; if(p.name&&String(p.name).trim().length<3) return who+'the name is too short.';
+      if(p.pp&&!/^[A-Z0-9]{5,12}$/.test(p.pp)) return who+'the passport number does not look right.';
+      if(p.dob&&(!isIso(p.dob)||p.dob>t)) return who+'the date of birth is in the future.'; if(p.exp&&(!isIso(p.exp)||p.exp<t)) return who+'this passport has expired.'; }
+    return ''; }
+  var IC={mk:'<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 9l8-4 8 4v10H4z"/><path d="M4 12h16" stroke="#041A14" stroke-width="2"/></svg>',md:'<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3c3 2 5 5 5 9v8H7v-8c0-4 2-7 5-9z"/></svg>',back:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>'};
+  function stays(T){ var out=[], ci=isIso(T.ci)?T.ci:T.dep, d=ci; [['mk',T.mk,T.n[0]],['md',T.md,T.n[1]],['mk',T.mk,T.n[2]]].forEach(function(x){ if(!x[2]) return; var e=addDays(d,x[2]); out.push({c:x[0],h:x[1],n:x[2],f:d,t:e}); d=e; }); return out; }
+  function sumHtml(F){ var T=F.trip, K=tally(F), code=(String(T.fnum).match(/^[A-Za-z0-9]{2}/)||[String(T.air).slice(0,2)])[0].toUpperCase();
+    var h='<div class="j-top"><div class="fpa-medal">'+E(code)+'</div><div><b>'+E(T.air||T.fnum)+'</b><small>'+E([T.fnum,T.rfnum].filter(Boolean).join(' / '))+'</small></div></div>'+
+      '<div class="j-route"><div><b>'+E(T.from)+'</b><small>'+dl(T.dep)+(T.depTime?' · '+E(T.depTime):'')+'</small></div><span class="j-arc" aria-hidden="true"></span><div class="r"><b>'+E(T.to)+'</b><small>'+(T.arrTime?'arrives '+E(T.arrTime):'&nbsp;')+'</small></div></div><ul class="j-tl">'+
+      stays(T).map(function(x){ return '<li><span class="ic">'+IC[x.c]+'</span><div><b>'+E(nice(x.h))+'</b><small>'+(x.c==='mk'?'Makkah':'Madinah')+' · '+ds(x.f)+' to '+ds(x.t)+'</small></div><span class="n">'+nts(x.n)+'</span></li>'; }).join('')+
+      (T.ret?'<li><span class="ic">'+IC.back+'</span><div><b>Flight home</b><small>'+dl(T.ret)+((T.retDepTime||T.retArrTime)?' · '+E(T.to+(T.retDepTime?' '+T.retDepTime:'')+' → '+T.from+(T.retArrTime?' '+T.retArrTime:'')):'')+'</small></div>'+(T.bag?'<span class="n">'+E(T.bag)+'</span>':'')+'</li>':'')+'</ul>';
+    h+='<div class="j-rows"><div><span>Room</span><b>'+TYN[T.ty]+' · '+BEDS[T.ty]+'</b></div><div><span>Adult</span><b>PKR '+f0(T.rate)+'</b></div>'+
+      (K.c.C?'<div><span>Child with bed</span><b>PKR '+f0(priceFor(T,'C'))+'</b></div>':'')+(K.c.N?'<div><span>Child without bed</span><b>PKR '+f0(T.cwb)+'</b></div>':'')+(K.c.I?'<div><span>Infant</span><b>PKR '+f0(T.inf)+'</b></div>':'')+
+      '<div><span>Passengers</span><b>'+paxWords(K.c)+'</b></div></div><div class="j-total"><small>Total for this booking</small><div class="fpa-price" data-total="'+K.total+'"><span>PKR</span>'+f0(K.total)+'</div></div>'+
+      '<div class="j-pend"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>The booking goes to the office as <b>Pending</b>. Your seats stay held. The office confirms it.</span></div>';
+    return h; }
+  function cardHtml(F,p,i){ var T=F.trip, done=!!(p.name&&p.pp), near=p.exp&&isIso(p.exp)&&p.exp<addDays(T.dep,183);
+    return '<div class="fpa-pp sell-pax-row'+(done?' ok':'')+'" data-p="'+i+'"><div class="pp-h"><span>Passenger '+(i+1)+'</span><select data-k="t" aria-label="Passenger '+(i+1)+' type">'+PTY.filter(function(x){ return x[0]==='A'||x[0]==='C'||(x[0]==='N'&&T.cwb>0)||(x[0]==='I'&&T.inf>0); }).map(function(x){ return '<option value="'+x[0]+'"'+(p.t===x[0]?' selected':'')+'>'+x[1]+' · '+f0(priceFor(T,x[0]))+'</option>'; }).join('')+'</select>'+
+        (F.pax.length>1?'<button type="button" class="pp-x" data-act="pax-del" data-i="'+i+'" aria-label="Remove passenger '+(i+1)+'" title="Remove this passenger">✕</button>':'')+'</div><div class="pp-b">'+
+      '<label class="w2">Name as in the passport<input type="text" data-k="name" value="'+E(p.name)+'" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="60"></label>'+
+      '<label>Passport number<input type="text" data-k="pp" value="'+E(p.pp)+'" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12"></label>'+
+      '<label>Sex<select data-k="sex"><option value=""></option><option value="M"'+(p.sex==='M'?' selected':'')+'>Male</option><option value="F"'+(p.sex==='F'?' selected':'')+'>Female</option></select></label>'+
+      '<label>Date of birth<input type="date" data-k="dob" value="'+E(p.dob)+'"></label><label>Passport expiry<input type="date" data-k="exp" value="'+E(p.exp)+'"></label>'+
+      /* the app's passport scanner writes what it read into these four hidden boxes; onField copies it into the card */
+      '<input type="hidden" class="sp-name" data-scan="name"><input type="hidden" class="sp-pnum" data-scan="pp"><input type="hidden" class="sp-dob" data-scan="dob"><input type="hidden" class="sp-exp" data-scan="exp">'+
+      '<div class="pp-s w2">'+(typeof window.scanPassportInto==='function'?'<button type="button" class="fpa-scan" data-act="scan"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M7 12h10"/></svg>Scan passport</button>':'')+'<small data-hint="'+i+'">'+(near?'This passport expires within 6 months of the flight.':'')+'</small></div></div></div>'; }
+  function sendTxt(F){ var K=tally(F); return '<b>'+K.pp+' of '+K.n+' passport'+(K.n===1?'':'s')+' added</b><small>'+(S.msg?'<span class="bad">'+E(S.msg)+'</span>':(K.pp<K.n?'You can send now and add the other passports later, before the office confirms.':'All passports are in.'))+'</small>'; }
+  function sendLbl(F){ return S.sending?'Sending…':(F.bid?'Save changes':'Send booking'); }
+  function sendHtml(F){ return '<div data-part="sendtxt" aria-live="polite">'+sendTxt(F)+'</div><button type="button" class="fpa-send-b" data-act="send"'+(S.sending?' disabled':'')+'><span data-part="sendlbl">'+sendLbl(F)+'</span> <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>'; }
+  function topHtml(step,right){ return '<div class="fpa-top"><button type="button" data-act="back"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>All flights</button>'+
+      '<div class="fpa-steps"><span class="d"><i>✓</i>Package</span><hr><span class="'+(step===2?'c':'d')+'"><i>'+(step===2?'2':'✓')+'</i>Passengers</span><hr><span class="'+(step===3?'c':'')+'"><i>3</i>Sent to office</span></div><span class="fpa-left">'+right+'</span></div>'; }
+  function formHtml(st){ var F=st.form, K=tally(F), open=openFor(F), full=K.seats>=open||K.n>=30;
+    return topHtml(2,open+' seat'+(open===1?'':'s')+' open on this flight')+'<div class="fpa-bk"><div class="fpa-jr" data-part="sum">'+sumHtml(F)+'</div><div class="fpa-who"><h2>'+(F.bid?'Passengers of '+E(F.code||''):'Who is travelling?')+'</h2><p>Type each name as it is in the passport, or scan the passport with your camera. You can add missing passports later.</p>'+
+      '<div class="fpa-hr"><label>Family head<input type="text" data-k="head" value="'+E(F.head)+'" maxlength="60" autocomplete="off"></label><label>Mobile (WhatsApp)<input type="tel" data-k="phone" value="'+E(F.phone)+'" maxlength="24" autocomplete="off" inputmode="tel"></label>'+
+      '<div class="fpa-fld"><span>Passengers</span><div class="fpa-step"><button type="button" data-act="pax-minus" aria-label="One passenger fewer"'+(K.n<=1?' disabled':'')+'>−</button><b data-part="count">'+K.n+'</b><button type="button" data-act="pax-plus" aria-label="One passenger more"'+(full?' disabled':'')+'>+</button></div></div></div>'+
+      '<div class="fpa-pg">'+F.pax.map(function(p,i){ return cardHtml(F,p,i); }).join('')+'</div><div class="fpa-send">'+sendHtml(F)+'</div></div></div>'; }
+  function sentHtml(st){ var X=st.sent, T=X.trip, K=X.tally;
+    return topHtml(3,'')+'<div class="fpa-done"><div class="tick" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h2>'+(X.edit?'Changes saved':'Sent to the office')+'</h2>'+
+      '<p>Booking <b class="code">'+E(X.code)+'</b> is <b>Pending</b>. Your seats are held. When the office confirms it, the status under My bookings changes to Confirmed.</p>'+
+      '<div class="sum"><div><span>Flight</span><b>'+E(T.from+' → '+T.to)+' · '+dl(T.dep)+'</b></div><div><span>Hotels</span><b>'+E([T.mk,T.md].filter(Boolean).map(nice).join(' + '))+'</b></div><div><span>Room</span><b>'+TYN[T.ty]+'</b></div><div><span>Passengers</span><b>'+paxWords(K.c)+'</b></div><div><span>Total</span><b>PKR '+f0(K.total)+'</b></div></div>'+
+      '<button type="button" class="fpa-send-b" data-act="back">Back to flights and my bookings</button></div>'; }
+  /* the agent's own bookings, as they come from the cloud */
+  function normMine(bid,r){ if(!r||typeof r!=='object') return null; var st=str(r.status,12); if(['pending','confirmed','cancelled'].indexOf(st)<0) return null; var n=list(r.n), ty=str(r.ty,1); if(!TYN[ty]||!isIso(r.dep)) return null;
+    var pax=list(r.pax).filter(function(p){ return p&&typeof p==='object'; }).slice(0,60).map(function(p){ var t=str(p.t,1), sx=str(p.sex,1); return {t:PTN[t]?t:'A',name:str(p.name,60),pp:str(p.pp,20),dob:isIso(p.dob)?p.dob:'',exp:isIso(p.exp)?p.exp:'',sex:(sx==='M'||sx==='F')?sx:''}; });
+    var T={gid:str(r.gid,40),air:str(r.air,40),fnum:str(r.fnum,16),rfnum:str(r.rfnum,16),from:str(r.from,12),to:str(r.to,12),dep:r.dep,depTime:str(r.depTime,8),arrTime:str(r.arrTime,8),ret:isIso(r.ret)?r.ret:'',retDepTime:str(r.retDepTime,8),retArrTime:str(r.retArrTime,8),bag:str(r.bag,60),ci:isIso(r.ci)?r.ci:r.dep,n:[int(n[0]),int(n[1]),int(n[2])],mk:str(r.mk),md:str(r.md),ty:ty,rate:int(r.rate),cb:int(r.cb),cwb:int(r.cwb),inf:int(r.inf)};
+    return {bid:String(bid),code:str(r.code,12)||('BK-'+String(bid).slice(-5).toUpperCase()),status:st,trip:T,head:str(r.head,60),phone:str(r.phone,24),pax:pax,seats:int(r.seats),total:int(r.total),at:int(r.at)}; }
+  function mineHtml(st){ if(!st.mine||!st.mine.length) return '';
+    return '<div class="fpa-mine"><div class="mh"><b>My bookings</b><span>'+st.mine.filter(function(m){ return m.status==='pending'; }).length+' waiting for the office</span></div>'+st.mine.map(function(m){ var T=m.trip, n=m.pax.length, pin=m.pax.filter(function(p){ return p.name&&p.pp; }).length, id=E(m.bid);
+      return '<div class="mrow" data-bk="'+id+'" data-st="'+m.status+'"><span class="code">'+E(m.code)+'</span><div><b>'+E(T.from+' → '+T.to)+' · '+ds(T.dep)+'</b><small>'+E([T.mk,T.md].filter(Boolean).map(nice).join(' + '))+' · '+TYN[T.ty]+'</small></div>'+
+        '<div><b>'+n+' passenger'+(n===1?'':'s')+'</b><small>'+(pin===n?'all passports in':pin+' of '+n+' passports in')+(m.head?' · '+E(m.head):'')+'</small></div><span class="st '+m.status+'">'+m.status.charAt(0).toUpperCase()+m.status.slice(1)+'</span><b class="tot">PKR '+f0(m.total)+'</b>'+
+        '<div class="act">'+(m.status==='pending'?'<button type="button" data-act="mine-edit" data-id="'+id+'">Passengers</button><button type="button" data-act="mine-cancel" data-id="'+id+'">Cancel</button>':'')+'</div></div>'; }).join('')+'</div>'; }
+  function loadMine(force){ var u=me(), b=base(); if(!u||!b||S.mineBusy) return; if(!force&&S.mineAt&&Date.now()-S.mineAt<110000) return; S.mineBusy=true;
+    fetch(b+'/ws/fp/book/'+encodeURIComponent(u)+'.json',{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).then(function(d){ S.mineBusy=false; S.mineAt=Date.now(); var L=[];
+        if(d&&typeof d==='object') Object.keys(d).forEach(function(k){ var x=normMine(k,d[k]); if(x) L.push(x); }); L.sort(function(a,c){ return (c.at-a.at)||a.bid.localeCompare(c.bid); }); S.mine=L; if(S.view==='list') paint(); })
+      .catch(function(){ S.mineBusy=false; }); }
+  function parts(){ var box=S.el&&S.el.querySelector('.fpa'); if(!box||S.view!=='form'||!S.form) return; var a=box.querySelector('[data-part="sum"]'), b=box.querySelector('[data-part="sendtxt"]'), l=box.querySelector('[data-part="sendlbl"]'), sb=box.querySelector('[data-act="send"]'); if(a) a.innerHTML=sumHtml(S.form); if(b) b.innerHTML=sendTxt(S.form); if(l) l.textContent=sendLbl(S.form); if(sb) sb.disabled=!!S.sending;
+    S.form.pax.forEach(function(p,i){ var c=box.querySelector('.fpa-pp[data-p="'+i+'"]'); if(c){ c.classList.toggle('ok',!!(p.name&&p.pp)); var h=c.querySelector('[data-hint]'); if(h) h.textContent=(p.exp&&isIso(p.exp)&&p.exp<addDays(S.form.trip.dep,183))?'This passport expires within 6 months of the flight.':''; } }); }
+  function whole(){ var box=S.el&&S.el.querySelector('.fpa'); if(!box) return; box.innerHTML=html(S); try{ if(typeof enhanceDates==='function') enhanceDates(box); }catch(e){} var hero=S.el.parentNode&&S.el.parentNode.querySelector('.agp-hero'); if(hero) hero.style.display='none'; }
+  function toTop(){ try{ var sc=S.el.closest('.agp-main')||document.scrollingElement; if(sc&&sc.scrollTo) sc.scrollTo(0,0); window.scrollTo(0,0); }catch(e){} }
+  function clean(k,v){ v=String(v==null?'':v); return k==='name'?v.toUpperCase().replace(/\s+/g,' ').replace(/^\s/,'').slice(0,60):k==='pp'?v.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,12):k==='sex'?((v==='M'||v==='F')?v:''):(k==='dob'||k==='exp')?(isIso(v)?v:''):v; }
+  function onField(ev){ var t=ev.target; if(S.view!=='form'||!S.form||!t||!t.getAttribute) return; var k=t.getAttribute('data-k'), sc=t.getAttribute('data-scan'), F=S.form, card=t.closest('[data-p]'); if(!k&&!sc) return;
+    if(card&&sc){ var q=F.pax[+card.getAttribute('data-p')]; if(!q||!t.value) return; q[sc]=clean(sc,t.value); var vis=card.querySelector('[data-k="'+sc+'"]');          /* a figure handed in by the passport scanner */
+      if(vis){ vis.value=q[sc]; if(vis._twin&&typeof window._tdSync==='function'){ try{ window._tdSync(vis); }catch(e){} } } t.value=''; S.msg=''; parts(); return; }
+    if(card){ var p=F.pax[+card.getAttribute('data-p')]; if(!p) return;
+      if(k==='t'){ if(ev.type!=='change') return; var was=p.t; p.t=PTN[t.value]?t.value:'A'; if(tally(F).seats>openFor(F)){ p.t=was; S.msg='No more seats are open on this flight.'; } else S.msg=''; whole(); return; }
+      if(k==='name'||k==='pp'||k==='sex'||k==='dob'||k==='exp') p[k]=clean(k,t.value); else return;
+      if(ev.type==='change'){ if((k==='name'||k==='pp')&&t.value!==p[k]) t.value=p[k]; if((k==='dob'||k==='exp')&&t._twin&&document.activeElement!==t._twin&&typeof window._tdSync==='function'){ try{ window._tdSync(t); }catch(e){} } } }
+    else if(k==='head') F.head=String(t.value).slice(0,60); else if(k==='phone') F.phone=String(t.value).slice(0,24); else return;
+    if(S.msg){ S.msg=''; } parts(); }
+  function act(a,b){ var F=S.form;
+    if(a==='book'){ if(!S.book) return; var f=flightBy(b.getAttribute('data-gid')), i=parseInt(b.getAttribute('data-i'),10), ty=b.getAttribute('data-ty'), o=f&&f.opts[i]; if(!f||!o||!o.p[ty]||f.open<=0) return;
+      S.form={trip:tripOf(f,o,ty),head:'',phone:'',pax:[blank()],bid:'',code:'',was:0,at:0}; S.view='form'; S.msg=''; whole(); toTop(); return; }
+    if(a==='back'){ S.view='list'; S.form=null; S.sent=null; S.msg=''; whole(); toTop(); load(false); loadMine(false); return; }
+    if(a==='mine-edit'){ var m=null; S.mine.forEach(function(x){ if(x.bid===b.getAttribute('data-id')) m=x; }); if(!m||m.status!=='pending') return;
+      S.form={trip:JSON.parse(JSON.stringify(m.trip)),head:m.head,phone:m.phone,pax:m.pax.length?JSON.parse(JSON.stringify(m.pax)):[blank()],bid:m.bid,code:m.code,was:m.seats,at:m.at}; S.view='form'; S.msg=''; whole(); toTop(); return; }
+    if(a==='mine-cancel'){ var c=null; S.mine.forEach(function(x){ if(x.bid===b.getAttribute('data-id')) c=x; }); if(!c||c.status!=='pending'||S.sending) return; if(!confirm('Cancel booking '+c.code+'?\n\nIts seats are given back.')) return; S.sending=true;
+      fetch(base()+'/ws/fp/book/'+encodeURIComponent(me())+'/'+encodeURIComponent(c.bid)+'.json',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({status:'cancelled',noAt:Date.now(),noBy:'agent'})})
+        .then(function(r){ S.sending=false; if(!r.ok) throw new Error('x'); c.status='cancelled'; paint(); loadMine(true); }).catch(function(){ S.sending=false; try{ toast('Could not cancel. If the office has already confirmed it, please call the office.','err'); }catch(e){} loadMine(true); }); return; }
+    if(!F||S.view!=='form') return;
+    if(a==='pax-plus'){ if(F.pax.length>=30) return; F.pax.push(blank()); if(tally(F).seats>openFor(F)){ F.pax.pop(); S.msg='No more seats are open on this flight.'; } else S.msg=''; whole(); }
+    else if(a==='pax-minus'){ if(F.pax.length>1){ F.pax.pop(); S.msg=''; whole(); } }
+    else if(a==='pax-del'){ var k=parseInt(b.getAttribute('data-i'),10); if(F.pax.length>1&&F.pax[k]){ F.pax.splice(k,1); S.msg=''; whole(); } }
+    else if(a==='scan'){ try{ if(typeof window.scanPassportInto==='function') window.scanPassportInto(b); }catch(e){} }
+    else if(a==='send'){ send(); } }
+  function send(){ var F=S.form; if(!F||S.sending) return; var why=check(F); if(why){ S.msg=why; parts(); return; } var u=me(), b=base(); if(!u||!b){ S.msg='You are not signed in. Please log in again.'; parts(); return; }
+    var T=F.trip, K=tally(F), now=Date.now(), bid=F.bid||('b'+now.toString(36)+Math.random().toString(36).slice(2,6)), code=F.code||('BK-'+bid.slice(-5).toUpperCase());
+    var rec={uid:u,code:code,agent:myName(),status:'pending',at:F.at||now,upd:now,gid:T.gid,from:T.from,to:T.to,dep:T.dep,ci:T.ci,n:T.n.slice(),mk:T.mk,md:T.md,ty:T.ty,rate:T.rate,cb:T.cb,cwb:T.cwb,inf:T.inf,
+      head:String(F.head).replace(/\s+/g,' ').trim().slice(0,60),phone:String(F.phone).replace(/\s+/g,' ').trim().slice(0,24),seats:K.seats,total:K.total,pax:F.pax.map(function(p){ return {t:p.t,name:String(p.name).trim(),pp:p.pp,dob:p.dob,exp:p.exp,sex:p.sex}; })};
+    ['air','fnum','rfnum','depTime','arrTime','ret','retDepTime','retArrTime','bag'].forEach(function(k){ if(T[k]) rec[k]=T[k]; });
+    S.sending=true; S.msg=''; parts();
+    fetch(b+'/ws/fp/book/'+encodeURIComponent(u)+'/'+encodeURIComponent(bid)+'.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(rec)})
+      .then(function(r){ S.sending=false; if(r.status===401||r.status===403) throw new Error('denied'); if(!r.ok) throw new Error('HTTP '+r.status);
+        S.sent={code:code,trip:T,tally:K,edit:!!F.bid}; S.form=null; S.view='sent'; whole(); toTop(); loadMine(true); load(true); })
+      .catch(function(e){ S.sending=false; S.msg=(e&&e.message==='denied')?(F.bid?'This booking can no longer be changed here. Please call the office.':'Booking is not open for this account yet. Please call the office.'):'Could not send. Check your internet connection and press Send again.'; parts(); }); }
 
   /* ---------- the agent's own screen ---------- */
   function base(){ try{ return String(FB_CONFIG.databaseURL||'').replace(/\/$/,''); }catch(e){ return ''; } }
   function onTab(){ return !!(window.__AG&&__AG.tab==='fp'&&S.el&&document.body.contains(S.el)); }
   function paint(){ if(!onTab()) return; var box=S.el.querySelector('.fpa'), y=window.pageYOffset; if(!box){ S.el.innerHTML='<div class="fpa"></div>'; box=S.el.querySelector('.fpa'); wire(box,S,paint); }
-    box.innerHTML=html(S); var hero=S.el.parentNode&&S.el.parentNode.querySelector('.agp-hero'); if(hero) hero.style.display='none';      /* this tab brings its own heading */
+    if(S.view==='form'&&box.querySelector('.fpa-bk')&&box.contains(document.activeElement)&&/^(INPUT|SELECT)$/.test(document.activeElement.tagName)){ parts(); return; }      /* a refresh must not wipe the form he is typing in */
+    box.innerHTML=html(S); try{ if(typeof enhanceDates==='function') enhanceDates(box); }catch(e){} var hero=S.el.parentNode&&S.el.parentNode.querySelector('.agp-hero'); if(hero) hero.style.display='none';      /* this tab brings its own heading */
     try{ if(Math.abs(window.pageYOffset-y)>2) window.scrollTo(0,y); }catch(e){} }
   function load(force){ if(S.busy) return; if(S.data!==null&&!force&&Date.now()-S.at<110000) return; var b=base(); if(!b){ S.err='offline'; paint(); return; } S.busy=true; paint();
-    fetch(b+'/ws/agentData/fp.json',{cache:'no-store'}).then(function(r){ if(!r.ok) throw new Error((r.status===401||r.status===403)?'denied':'HTTP '+r.status); return r.json(); })
+    fetch(b+'/ws/agentData/fp2.json',{cache:'no-store'}).then(function(r){ if(!r.ok) throw new Error((r.status===401||r.status===403)?'denied':'HTTP '+r.status); return r.json(); })
       .then(function(d){ S.busy=false; S.err=''; S.data=(d&&typeof d==='object')?d:{}; S.at=Date.now(); paint(); })
       .catch(function(e){ S.busy=false; S.err=String((e&&e.message)||e)==='denied'?'denied':'net'; paint(); }); }
-  function draw(el){ if(!el) return; S.el=el; paint(); load(false); }
+  function draw(el){ if(!el) return; S.el=el; paint(); load(false); loadMine(false); }
   setInterval(function(){ try{ if(onTab()&&document.visibilityState!=='hidden') load(true); }catch(e){} },120000);
 
   /* ---------- the office looking at the same screen (nothing is fetched: the list is handed in) ---------- */
@@ -18345,7 +18726,7 @@ select.rm-locked{opacity:.55;pointer-events:none;background:#EEF2EF}
     document.body.appendChild(w); var box=w.querySelector('.fpa'), again=function(){ box.innerHTML=html(st); }; wire(box,st,again); again();
     function close(){ w.remove(); document.removeEventListener('keydown',esc,true); } function esc(e){ if(e.key==='Escape') close(); }
     w.addEventListener('click',function(e){ if(e.target===w||(e.target.getAttribute&&e.target.getAttribute('data-pv')==='close')) close(); }); document.addEventListener('keydown',esc,true); var cb=w.querySelector('[data-pv="close"]'); if(cb) cb.focus(); }
-  window.FPAG={draw:draw,html:html,norm:norm,preview:preview,state:function(){ return S; },reload:function(){ load(true); }};
+  window.FPAG={draw:draw,html:html,norm:norm,preview:preview,state:function(){ return S; },reload:function(){ load(true); loadMine(true); },tally:tally,check:check};
 })();
 </script>
 
