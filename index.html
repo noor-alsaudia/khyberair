@@ -11875,10 +11875,15 @@ setTimeout(function(){
 
 /* ─────────── ADMIN: reservations inbox + website ticket settings ─────────── */
 var ADM={ list:[], lastCount:-1 }; window.__ADM=ADM;
+/* admGen goes up whenever this computer changes a booking. A list that was requested before the change and arrives after it
+   is old news: it would put "pending" back on the screen and the office would have to click Confirm again and again. */
+var admGen=0, admBusy={};
 function admFetch(){
   var u1=resUrl(), u2=bookingsUrl(); if(!u1||!u2) return Promise.resolve(false);
   var get=function(u){ return fetch(u,{cache:'no-store'}).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }); };
+  var gen0=admGen;
   return Promise.all([get(u1),get(u2)]).then(function(v){
+    if(gen0!==admGen) return true;                                    // a booking was changed here meanwhile: keep what is on screen, the next refresh brings the new list
     ADM.list=admNormalize(v[0],'reservations').concat(admNormalize(v[1],'bookings')).sort(function(a,b){ return (a.ts||0)-(b.ts||0); });
     // Build the per-group maps so soldFor() + itinerary + manifest can see online bookings.
     // These live on `window.*` because ADM is scoped inside this module's IIFE.
@@ -12034,7 +12039,8 @@ function rsvRender(){
       '</table>'+
       '<div style="font-size:12px;margin-top:6px">\u2709 <a href="mailto:'+hesc(r.email||'')+'" style="color:#2A6B49;font-weight:600">'+hesc(r.email||'\u2014')+'</a> \u00b7 \ud83d\udcf1 <a href="https://wa.me/'+String(r.phone||'').replace(/\D/g,'')+'" target="_blank" rel="noopener noreferrer" style="color:#25D366;font-weight:600">'+hesc(r.phone||'\u2014')+'</a></div>'+
       '<div style="font-size:11px;margin-top:6px;color:#5A6B60">\u2709 Emails: '+[['mailHold','On-hold'],['mailConfirm','Confirmed'],['mailCancel','Cancelled']].map(function(m){ return r[m[0]]?'<span style="color:#1E8449;font-weight:700">'+m[1]+' sent '+_rel(r[m[0]])+'</span>':''; }).filter(Boolean).join(' \u00b7 ')+([r.mailHold,r.mailConfirm,r.mailCancel].some(Boolean)?'':'<span style="color:#9a9f9a">none sent yet</span>')+'</div>'+
-      '<div style="display:flex;gap:7px;margin-top:9px;flex-wrap:wrap">'+
+      (admBusy[(r._src||'reservations')+'/'+r._key]?'<div data-saving="1" style="margin-top:9px;font-size:12.5px;font-weight:700;color:#2A6B49">Saving… please wait</div>':'')+
+      '<div style="display:flex;gap:7px;margin-top:9px;flex-wrap:wrap'+(admBusy[(r._src||'reservations')+'/'+r._key]?';opacity:.4;pointer-events:none':'')+'">'+
         (isPend?'<button data-k="'+real+'" onclick="rsvMark(this.dataset.k,\'confirmed\')" style="border:none;border-radius:7px;padding:7px 14px;background:#2A6B49;color:#fff;font-weight:700;cursor:pointer;font-family:inherit;font-size:12px">\u2713 Confirm</button>':'')+
         (st==='confirmed'?'<button data-k="'+real+'" onclick="rsvMark(this.dataset.k,\'pending\')" style="border:none;border-radius:7px;padding:7px 14px;background:#FFF4D4;color:#7A5A12;font-weight:700;cursor:pointer;font-family:inherit;font-size:12px">\u21ba Move to Pending</button>':'')+
         (!isCanc?'<button data-k="'+real+'" onclick="rsvClose(this.dataset.k)" style="border:none;border-radius:7px;padding:7px 14px;background:#FDECEC;color:#B03A2E;font-weight:700;cursor:pointer;font-family:inherit;font-size:12px" title="Close this booking \u2014 customer will see it as Cancelled with your reason">\u2715 Close Booking</button>':'<button data-k="'+real+'" onclick="rsvMark(this.dataset.k,\'pending\')" style="border:none;border-radius:7px;padding:7px 14px;background:#FFF4D4;color:#7A5A12;font-weight:700;cursor:pointer;font-family:inherit;font-size:12px">\u21ba Reopen</button>')+
@@ -12080,32 +12086,39 @@ function rsvRender(){
       gset+
     '</div></div>';
 }
-window.rsvMark=function(k,st){ var x=admFind(k); if(!x) return;
+/* one change per booking at a time. The row shows "Saving…" the moment the button is pressed. */
+function admKey(x){ return (x._src||'reservations')+'/'+x._key; }
+function admStart(x){ var id=admKey(x); if(admBusy[id]){ if(typeof toast==='function') toast('This booking is being saved — one moment','info'); return ''; } admBusy[id]=1; admGen++; try{ rsvRender(); }catch(e){} return id; }
+function admDone(id){ delete admBusy[id]; admGen++; try{ rsvRender(); fabRefresh(); }catch(e){} try{ if(typeof renderDash==='function'&&typeof currentScreen!=='undefined'&&currentScreen==='dash') renderDash(); }catch(e){} }
+function admSet(id,x,fields){ var cur=admFind(id); [x,cur].forEach(function(o){ if(o) Object.keys(fields).forEach(function(f){ o[f]=fields[f]; }); }); return cur||x; }   // the list may have been reloaded: update the row that is on screen now
+window.rsvMark=function(k,st){ var x=admFind(k); if(!x) return; var id=admStart(x); if(!id) return;
   admEnqueue(function(){
     var patch={status:st, statusTs:Date.now()};
     return admPatch(x,patch).then(function(ok){
-      if(!ok){ if(typeof toast==='function') toast('Could not update the booking \u2014 check your connection','err'); return; }
-      x.status=st; x.statusTs=patch.statusTs;
-      if(st==='confirmed') bkMailOffice('confirm', x);
+      if(!ok){ if(typeof toast==='function') toast('Could not update the booking — check your connection','err'); return; }
+      var cur=admSet(id,x,patch);
+      if(st==='confirmed') bkMailOffice('confirm', cur);
+      if(typeof toast==='function') toast(st==='confirmed'?'Booking confirmed ✓':'Booking moved to pending');
       // Keep lookup + finder index in sync so customer sees new status immediately
-      return Promise.all([lkWriteAll(x,'PUT'), finderWriteAll(x,'PUT')]); }); })
-    .then(function(){ rsvRender(); fabRefresh(); }); };
+      return Promise.all([lkWriteAll(cur,'PUT'), finderWriteAll(cur,'PUT')]); }); })
+    .then(function(){ admDone(id); },function(){ admDone(id); }); };
 window.rsvClose=function(k){ var x=admFind(k); if(!x) return;
   var why=prompt('Close this booking?\n\nOptional reason (visible to customer):','No seats available on this date');
-  if(why===null) return;
+  if(why===null) return; var id=admStart(x); if(!id) return; var closed=false;
   admEnqueue(function(){
     var patch={status:'cancelled', statusTs:Date.now(), cancelReason:String(why||'').slice(0,160)};
     return admPatch(x,patch).then(function(ok){
-      if(!ok){ if(typeof toast==='function') toast('Could not close the booking \u2014 check your connection','err'); return; }
-      x.status='cancelled'; x.statusTs=patch.statusTs; x.cancelReason=patch.cancelReason;
-      bkMailOffice('cancel', x);
-      return Promise.all([lkWriteAll(x,'PUT'), finderWriteAll(x,'PUT')]); }); })
-    .then(function(){ rsvRender(); fabRefresh(); if(typeof toast==='function') toast('Booking closed. Customer will see the new status.','info'); }); };
-window.rsvDel=function(k){ var x=admFind(k); if(!x) return; if(!confirm('Delete this reservation permanently?\n(Prefer \u201cClose\u201d so the customer sees a cancellation status instead.)')) return;
+      if(!ok){ if(typeof toast==='function') toast('Could not close the booking — check your connection','err'); return; }
+      var cur=admSet(id,x,patch); closed=true;
+      bkMailOffice('cancel', cur);
+      return Promise.all([lkWriteAll(cur,'PUT'), finderWriteAll(cur,'PUT')]); }); })
+    .then(function(){ admDone(id); if(closed&&typeof toast==='function') toast('Booking closed. Customer will see the new status.','info'); },function(){ admDone(id); }); };
+window.rsvDel=function(k){ var x=admFind(k); if(!x) return; if(!confirm('Delete this reservation permanently?\n(Prefer “Close” so the customer sees a cancellation status instead.)')) return;
+  var id=admStart(x); if(!id) return;
   admEnqueue(function(){ return admDelete(x).then(function(ok){
-      if(!ok){ if(typeof toast==='function') toast('Could not delete the booking \u2014 check your connection','err'); return; }
-      return Promise.all([lkWriteAll(x,'DELETE'), finderWriteAll(x,'DELETE')]).then(function(){ var j=ADM.list.indexOf(x); if(j>-1) ADM.list.splice(j,1); }); }); })
-    .then(function(){ rsvRender(); fabRefresh(); }); };
+      if(!ok){ if(typeof toast==='function') toast('Could not delete the booking — check your connection','err'); return; }
+      return Promise.all([lkWriteAll(x,'DELETE'), finderWriteAll(x,'DELETE')]).then(function(){ var cur=admFind(id), j=ADM.list.indexOf(cur||x); if(j>-1) ADM.list.splice(j,1); }); }); })
+    .then(function(){ admDone(id); },function(){ admDone(id); }); };
 window.rsvGrpSet=function(gi,f,val){ if(typeof GROUPS==='undefined'||!GROUPS[gi]) return; GROUPS[gi][f]=(f==='pubDiscount')?(parseFloat(val)||0):!!val; };
 window.rsvGrpSave=function(){
   try{ if(typeof saveData==='function') saveData(); }catch(e){}
@@ -12594,7 +12607,7 @@ window.dzShowWorking=function(mkHotel, mdHotel, roomKey){
    ═══════════════════════════════════════════════════════════════════ */
 (function(){
 'use strict';
-var BUILD='v134-update';
+var BUILD='v136-update';
 window.AS_BUILD=BUILD;
 try{ console.log('%cAl Saudia build '+BUILD+' loaded','background:#1F5A3E;color:#fff;padding:3px 9px;border-radius:4px;font-weight:700'); }catch(e){}
 
@@ -17768,6 +17781,105 @@ select.rm-locked{opacity:.55;pointer-events:none;background:#EEF2EF}
     /* 400 = the cloud refused the data itself: it will be refused again, so say it at once.
        Anything else (login token, a busy server) usually clears by itself: speak up after three in a row. */
     if(status===400||streak>=3) show(status,payload); };
+})();
+</script>
+
+<style id="v135-permissions-css">
+#ro-chip{display:none;margin:10px 0 0;padding:7px 10px;border-radius:8px;background:#FFF4D6;border:1px solid #E8C96A;color:#6B4E00;font:700 12px/1.3 system-ui,Segoe UI,Arial,sans-serif;text-align:center}
+body.ro-user #ro-chip{display:block}
+</style>
+<script id="v135-permissions">
+/* The switches in "Staff Accounts" are the permissions of that person.
+   Until now they were saved but never read: at login everyone simply got the rights of the ROLE, and only two buttons
+   were ever hidden. So an account with every switch off could still edit and delete.
+   Now: (1) the person's own switches are loaded, and loaded again whenever the admin changes them;
+        (2) every action that changes something asks for its switch first;
+        (3) as a last line, anything that would be saved without the right is put back the way it was. */
+(function(){
+  var KEYS=['paxEdit','paxDel','grpEdit','grpDel','sell','export','backup','parties','users'];
+  var LABEL={paxEdit:'Add/Edit Passengers',paxDel:'Delete Passengers',grpEdit:'Add/Edit Groups',grpDel:'Delete Groups',sell:'Sell Seats',export:'Export / Print',backup:'Backup / Restore',parties:'Manage Parties',users:'User Management',any:'this is a view-only account'};
+  function U(){ return window.currentUser||null; }
+  function office(){ var u=U(); return !!(u&&u.uid&&u.role&&u.role!=='agent'); }
+  function isAdmin(){ var u=U(); return !!(u&&u.role==='admin'); }
+  function users(){ try{ return (typeof USERS!=='undefined'&&Array.isArray(USERS))?USERS:[]; }catch(e){ return []; } }
+  function entry(){ var u=U(), L=users(), em='', un=String((u&&u.username)||'').toLowerCase(), i;
+    try{ em=String((window.fbAuth&&fbAuth.currentUser&&fbAuth.currentUser.email)||'').toLowerCase(); }catch(e){}
+    for(i=0;i<L.length;i++){ if(L[i]&&L[i].uid&&L[i].uid===u.uid) return L[i]; }
+    if(em){ for(i=0;i<L.length;i++){ if(L[i]&&String(L[i].email||'').toLowerCase()===em) return L[i]; } }
+    if(un){ for(i=0;i<L.length;i++){ if(L[i]&&String(L[i].username||'').toLowerCase()===un) return L[i]; } }
+    return null; }
+  function wanted(){ var u=U(), p={}; if(isAdmin()){ KEYS.forEach(function(k){ p[k]=true; }); return p; }
+    var e=entry(), src=(e&&e.perms&&typeof e.perms==='object')?e.perms:null, def={}; if(!src){ try{ def=getPermsForRole(u.role)||{}; }catch(x){ def={}; } }      /* not in the Staff Accounts list: what the login gave for the role */
+    KEYS.forEach(function(k){ p[k]=src?(src[k]===true):(def[k]===true); }); return p; }
+  function has(k){ var u=U(); if(!office()||isAdmin()) return true; var p=u.perms||{}; if(k==='any') return !viewOnly(); return p[k]===true; }
+  function viewOnly(){ var u=U(); if(!office()||isAdmin()) return false; var p=u.perms||{}; return !(p.paxEdit||p.paxDel||p.grpEdit||p.grpDel||p.sell||p.parties||p.users||p.backup); }
+  var lastSay={k:'',t:0}, lastTouch=0, redrawing=false;
+  ['pointerdown','keydown','change'].forEach(function(e){ document.addEventListener(e,function(){ lastTouch=Date.now(); },true); });
+  function say(k,always){ var n=Date.now(); if(!always&&lastSay.k===k&&n-lastSay.t<1500) return; lastSay={k:k,t:n};
+    setTimeout(function(){ try{ toast(k==='any'?'This is a view-only account: nothing can be changed. Ask the admin.':'Your account is not allowed to do this ('+LABEL[k]+'). Ask the admin.','err'); }catch(e){} },60); }
+  function need(k){ if(has(k)) return true; say(k,true); return false; }
+  function applyUI(){ if(!office()) return; var p=U().perms||{};
+    function vis(id,on){ var e=document.getElementById(id); if(e) e.style.display=on?'':'none'; }
+    vis('nav-add-pax',!!p.paxEdit); vis('tb-add-pax',!!p.paxEdit); vis('nav-add-grp',!!p.grpEdit);
+    try{ document.body.classList.toggle('ro-user',viewOnly()); }catch(e){}
+    var sf=document.querySelector('.sfooter'); if(sf&&!document.getElementById('ro-chip')){ var c=document.createElement('div'); c.id='ro-chip'; c.textContent='View-only account'; sf.appendChild(c); } }
+  function sync(){ var u=U(); if(!office()) return false; var p=wanted(), cur=u.perms||{}, ch=false; KEYS.forEach(function(k){ if((cur[k]===true)!==(p[k]===true)) ch=true; });
+    if(ch||!u.perms) u.perms=p; applyUI(); return ch; }
+
+  /* ---------- (2) every action asks first ---------- */
+  function gate(name,k,after){ var f=window[name]; if(typeof f!=='function'||f.__pg) return;
+    var w=function(){ var kk=(typeof k==='function')?k.apply(this,arguments):k; if(kk&&!need(kk)){ if(after){ try{ after(); }catch(e){} } return; } return f.apply(this,arguments); };
+    w.__pg=1; window[name]=w; }
+  function again(){ if(redrawing) return; redrawing=true;                                   /* draw the screen again once; never in a loop */
+    setTimeout(function(){ try{ if(typeof currentScreen!=='undefined'&&currentScreen) window.nav(currentScreen,null); }catch(e){} setTimeout(function(){ redrawing=false; },1200); },30); }
+  var MAP={paxEdit:['editRec','saveInvoice','retSave','retQuick','retEdit','rsvGrpSave','rsvMark','rsvDel'],paxDel:['delRec'],
+    grpEdit:['saveGroup','editGroup','copyGroup','saveAllot','editAllot'],grpDel:['delGroup','delAllot'],sell:['openSellModal','saveSale','editSale','delSale'],
+    parties:['openAddParty','saveParty','removeParty'],backup:['openBackup','doBackup','doRestore','clearAllData'],users:['openAddUser','editUser','saveUser','deleteUser'],
+    export:['exportPassengers','exportGroups','exportAllots','exportAllotManifest','exportReturnsCSV','printPassengerList'],
+    any:['deleteQuote','saveUmrahQuote','deletePackage','deleteHotel','addNewPackage','copyPackage','addHotelToPackage','applyBulkRates','saveTransportRates','uploadAirlineLogo','removeAirlineLogo','updateHotel','updatePkgField','toggleHotelEnabled','togglePackageEnabled','setCompanyEnabled','dzSave','dzAddPkg','dzDelPkg','dzAddHotel','dzDelHotel','dzImportJSON','dzImportInternal','dzPartnerSet']};
+  Object.keys(MAP).forEach(function(k){ MAP[k].forEach(function(n){ gate(n,k,(k==='any')?again:null); }); });
+  gate('nav',function(s){ return s==='new-rec'?'paxEdit':(s==='new-grp'||s==='new-allot')?'grpEdit':s==='users'?'users':''; });
+  /* the agent-seats desk: giving, confirming, cancelling seats and taking payments is "Sell Seats" */
+  document.addEventListener('click',function(ev){ if(!office()||isAdmin()) return; var b=ev.target&&ev.target.closest&&ev.target.closest('#s-gtdesk [data-act],#gd-modal [data-act]'); if(!b) return;
+    if(/^(toggle|stmt)$/.test(b.getAttribute('data-act')||'')) return; if(has('sell')) return; ev.preventDefault(); ev.stopImmediatePropagation(); say('sell'); },true);
+
+  /* ---------- (3) the last line: nothing is saved without the right ---------- */
+  var BASE=null;
+  function J(x){ try{ return JSON.stringify(x===undefined?null:x); }catch(e){ return ''; } }
+  function groupsJ(){ try{ return JSON.stringify((GROUPS||[]).map(function(g){ var c={}; for(var k in g){ if(k!=='pubSold') c[k]=g[k]; } return c; })); }catch(e){ return ''; } }
+  function snap(){ return {recs:J(RECS),groups:groupsJ(),groupsFull:J(GROUPS),allots:J(ALLOTS),sales:J(SALES),parties:J(PARTIES),users:J(USERS),packages:J(PACKAGES),extras:J(EXTRAS),quotes:J(QUOTES),n:{recs:(RECS||[]).length,groups:(GROUPS||[]).length,allots:(ALLOTS||[]).length}}; }
+  function rebase(){ try{ BASE=snap(); }catch(e){ BASE=null; } }
+  function verdict(N){ var p=U().perms||{}, B=BASE, ch={}; ['recs','groups','allots','sales','parties','packages','extras','quotes'].forEach(function(k){ ch[k]=N[k]!==B[k]; });
+    var core=ch.recs||ch.groups||ch.allots||ch.sales||ch.parties, other=ch.packages||ch.extras||ch.quotes;
+    if(!core&&!other) return '';
+    if(viewOnly()) return core?'any':'quiet';
+    if(ch.recs){ if(N.n.recs<B.n.recs){ if(!p.paxDel) return 'paxDel'; } else if(!(p.paxEdit||p.sell)) return 'paxEdit'; }
+    if(ch.groups){ if(N.n.groups<B.n.groups){ if(!p.grpDel) return 'grpDel'; } else if(N.n.groups>B.n.groups){ if(!p.grpEdit) return 'grpEdit'; } else if(!(p.grpEdit||p.paxEdit||p.sell)) return 'grpEdit'; }
+    if(ch.allots){ if(N.n.allots<B.n.allots){ if(!p.grpDel) return 'grpDel'; } else if(N.n.allots>B.n.allots){ if(!p.grpEdit) return 'grpEdit'; } else if(!(p.grpEdit||p.paxEdit||p.sell)) return 'grpEdit'; }
+    if(ch.sales&&!(p.sell||p.paxEdit)) return 'sell';
+    if(ch.parties&&!(p.parties||p.paxEdit||p.sell)) return 'parties';
+    return ''; }
+  function putBack(){ var B=BASE; try{ RECS=JSON.parse(B.recs)||[]; GROUPS=JSON.parse(B.groupsFull)||[]; ALLOTS=JSON.parse(B.allots)||[]; SALES=JSON.parse(B.sales)||[]; PARTIES=JSON.parse(B.parties)||PARTIES; PACKAGES=JSON.parse(B.packages)||[]; var x=JSON.parse(B.extras); if(x) EXTRAS=x; QUOTES=JSON.parse(B.quotes)||[];
+      try{ if(typeof recalcIds==='function') recalcIds(); }catch(e){} }catch(e){} }
+  /* true = nothing forbidden is waiting. false = something was, and it has been put back. */
+  var okNow=false;                                                                     /* "already checked" lasts only until the current action is over */
+  function passed(){ okNow=true; setTimeout(function(){ okNow=false; },0); }
+  function guard(){ if(!office()||isAdmin()||!BASE) return true; if(okNow) return true;
+    var v=''; try{ v=verdict(snap()); }catch(e){ v=''; }
+    if(!v){ passed(); return true; }
+    var byHand=(Date.now()-lastTouch<4000); putBack(); if(v!=='quiet'&&byHand){ say(v); again(); } return false; }
+  (function(){ var orig=window.saveData; if(typeof orig!=='function'||orig.__pg) return;
+    var w=function(){ if(!office()||isAdmin()) return orig.apply(this,arguments);
+      if(!guard()) return;
+      var r=orig.apply(this,arguments); rebase(); passed(); return r; };
+    w.__pg=1; window.saveData=w; })();
+  if(typeof CLOUD!=='undefined'){ ['push','pushNow','safePush'].forEach(function(m){ var o=CLOUD[m]; if(typeof o!=='function'||o.__pg) return; CLOUD[m]=function(){ if(!guard()) return; return o.apply(this,arguments); }; CLOUD[m].__pg=1; }); }
+
+  /* ---------- when to read the switches again ---------- */
+  (function(){ var o=window.startApp; if(typeof o==='function'&&!o.__pg){ var w=function(){ var r=o.apply(this,arguments); try{ sync(); rebase(); }catch(e){} setTimeout(function(){ try{ sync(); }catch(e){} },1500); return r; }; w.__pg=1; window.startApp=w; } })();
+  if(typeof CLOUD!=='undefined'&&typeof CLOUD.applyRemote==='function'&&!CLOUD.applyRemote.__pg){ var oa=CLOUD.applyRemote; CLOUD.applyRemote=function(){ try{ okNow=false; guard(); }catch(e){} var r=oa.apply(this,arguments); try{ sync(); rebase(); }catch(e){} return r; }; CLOUD.applyRemote.__pg=1; }
+  (function(){ var o=window.applyRolePermissions; if(typeof o==='function'&&!o.__pg){ var w=function(){ var r=o.apply(this,arguments); try{ sync(); }catch(e){} return r; }; w.__pg=1; window.applyRolePermissions=w; } })();
+  window.PERMS={sync:sync,has:has,viewOnly:viewOnly,mine:function(){ var u=U(); return u?u.perms:null; }};
 })();
 </script>
 
