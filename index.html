@@ -12621,7 +12621,7 @@ window.dzShowWorking=function(mkHotel, mdHotel, roomKey){
    ═══════════════════════════════════════════════════════════════════ */
 (function(){
 'use strict';
-var BUILD='v140-update';
+var BUILD='v141-update';
 window.AS_BUILD=BUILD;
 try{ console.log('%cAl Saudia build '+BUILD+' loaded','background:#1F5A3E;color:#fff;padding:3px 9px;border-radius:4px;font-weight:700'); }catch(e){}
 
@@ -17370,6 +17370,9 @@ select.rm-locked{opacity:.55;pointer-events:none;background:#EEF2EF}
    Visa, ziyarat, PSF and ticket are never discounted.
    SUPPLIER OFFERS — every offer is kept as its own record (number, title, the dates vouchers can be issued, the
    discount list and the hotel rates of that day), so a rate can be looked up later, for example against a ledger.
+   An offer is one of two kinds: a % discount on the hotel rates, or a NET RATE list (the supplier prints the price
+   itself). A net-rate offer keeps its own prices (per hotel and date range); Hotel rates are not used for it and
+   are not changed by it. It gives no % in the Promo Designer.
    All of it is office data (EXTRAS.offers): it is not part of this page, the public site or the agent data. */
 (function(){
   var MODE='normal', WANT='', FORMS={}, RESTORE=null, DAY=864e5, NODISC=false, CUR=null, ST={typed:0,max:0,block:'',rows:[]};
@@ -17396,11 +17399,16 @@ select.rm-locked{opacity:.55;pointer-events:none;background:#EEF2EF}
   function label(o){ return 'OF-'+('00'+(o.no||0)).slice(-3); }
   function key(x){ return String(x||'').toUpperCase().replace(/\([^)]*\)/g,' ').replace(/\bHOTEL\b/g,' ').replace(/[^A-Z0-9]+/g,' ').trim(); }
   function names(x){ return String(x||'').split('/').map(key).filter(Boolean); }
+  function isNet(o){ return !!o&&(o.net===1||o.net===true||o.kind==='net'); }
   function norm(j){ if(!j||typeof j!=='object') return null;
     var slabs=(Array.isArray(j.slabs)?j.slabs:[]).map(function(s){ return Array.isArray(s)?{f:s[0],t:s[1]}:{f:s&&s.f,t:s&&s.t}; });
     if(!slabs.length||!slabs.every(function(s){ return isIso(s.f)&&isIso(s.t)&&s.f<=s.t; })) return null;
-    var list=function(l){ return (Array.isArray(l)?l:[]).filter(function(h){ return h&&String(h.n||'').trim(); }).map(function(h){ return {n:String(h.n).trim(),d:slabs.map(function(_,i){ var x=parseFloat((h.d||[])[i]); return (isFinite(x)&&x>0)?Math.min(100,x):0; })}; }); };
-    var o={title:String(j.title||'').slice(0,80),from:isIso(j.from)?j.from:'',until:isIso(j.until)?j.until:'',slabs:slabs,mk:list(j.mk),md:list(j.md)};
+    var net=isNet(j), nums=function(a){ return slabs.map(function(_,i){ var x=parseFloat(a&&a[i]); return (isFinite(x)&&x>0)?x:0; }); };
+    var list=function(l){ return (Array.isArray(l)?l:[]).filter(function(h){ return h&&String(h.n||'').trim(); }).map(function(h){ var z={n:String(h.n).trim(),d:slabs.map(function(_,i){ var x=parseFloat((h.d||[])[i]); return (!net&&isFinite(x)&&x>0)?Math.min(100,x):0; })};
+      if(net){ z.s=nums(h.s); z.r=nums(h.r); var q5=nums(h.q5); if(q5.some(function(v){ return v>0; })) z.q5=q5; } return z; }); };
+    /* a net-rate FILE keeps its hotels under netmk / netmd, so an older copy of this page cannot load it as a % list */
+    var o={title:String(j.title||'').slice(0,80),from:isIso(j.from)?j.from:'',until:isIso(j.until)?j.until:'',slabs:slabs,mk:list((net&&Array.isArray(j.netmk))?j.netmk:j.mk),md:list((net&&Array.isArray(j.netmd))?j.netmd:j.md)};
+    if(net) o.net=1;
     if(j.no>0) o.no=j.no; if(j.rates&&typeof j.rates==='object') o.rates=j.rates;
     if(j.minus&&typeof j.minus==='object') o.minus=minus(j); if(j.ord==='p'||j.ord==='m') o.ord=j.ord; if(visaOf(j)) o.visa=visaOf(j);
     return (o.mk.length+o.md.length)?o:null; }
@@ -17408,9 +17416,11 @@ select.rm-locked{opacity:.55;pointer-events:none;background:#EEF2EF}
      / . $ # [ ] as a KEY (the whole save is refused) and it drops empty lists. So hotel names are kept as VALUES only,
      and every offer is put back into shape when it arrives. */
   function heal(o){ var ch=false; if(!o||typeof o!=='object') return false; if(!Array.isArray(o.slabs)) o.slabs=[];
+    if(isNet(o)) o.net=1; else if('net' in o) delete o.net; if('kind' in o) delete o.kind;
     ['mk','md'].forEach(function(k){ var L=Array.isArray(o[k])?o[k]:[];
       o[k]=L.filter(function(h){ return h&&typeof h==='object'&&String(h.n||'').trim(); });
-      o[k].forEach(function(h){ var d=h.d; h.d=o.slabs.map(function(_,i){ var v=parseFloat(d&&d[i]); return (isFinite(v)&&v>0)?Math.min(100,v):0; }); });
+      o[k].forEach(function(h){ var d=h.d; h.d=o.slabs.map(function(_,i){ var v=parseFloat(d&&d[i]); return (!o.net&&isFinite(v)&&v>0)?Math.min(100,v):0; });
+        if(o.net){ ['s','r','q5'].forEach(function(f){ var a=h[f]; h[f]=o.slabs.map(function(_,i){ var v=parseFloat(a&&a[i]); return (isFinite(v)&&v>0)?v:0; }); }); if(!h.q5.some(function(v){ return v>0; })) delete h.q5; } });
       if(o.rates&&typeof o.rates==='object'){ var r=o.rates[k];
         if(Array.isArray(r)) o.rates[k]=r.filter(function(z){ return z&&typeof z==='object'&&z.n&&Array.isArray(z.g); });
         else if(r&&typeof r==='object'){ o.rates[k]=Object.keys(r).filter(function(n){ return Array.isArray(r[n]); }).map(function(n){ return {n:n,g:r[n]}; }); ch=true; }
@@ -17483,12 +17493,19 @@ select.rm-locked{opacity:.55;pointer-events:none;background:#EEF2EF}
       if(old&&Array.isArray(old[c[1]])) old[c[1]].forEach(function(e){ if(e&&e.n) add(e.n); });
       if(stillOpen(o)) sheetHotels(c[0]).forEach(add); });
     o.rates=R; return o; }
-  function nightRate(o,city,hotelN,iso){ var segs=keptSegs(o.rates,city==='makkah'?'mk':'md',hotelN);
+  /* a net-rate offer: its own price for that hotel and night is what the office pays. Two date ranges on one night:
+     the HIGHER price, so the office never counts less than it pays. A dash on the supplier's list (no price for those
+     dates) means the hotel is not offered then: null. A hotel that is not on the list, or a night outside its dates,
+     is not this function's business (undefined): it is counted from Hotel rates as before. */
+  function netRate(o,city,hotelN,iso){ if(!o||!o.net) return undefined; var row=listRow(o,city,hotelN); if(!row) return undefined; var s=0, r=0, hit=false;
+    o.slabs.forEach(function(sl,i){ if(iso>=sl.f&&iso<=sl.t){ hit=true; s=Math.max(s,num((row.s||[])[i])); r=Math.max(r,num((row.r||[])[i])); } });
+    if(!hit) return undefined; return (s>0||r>0)?{s:s,q:0,t3:0,d:0,r:r,net:1}:null; }
+  function nightRate(o,city,hotelN,iso){ var nr=netRate(o,city,hotelN,iso); if(nr!==undefined) return nr; var segs=keptSegs(o.rates,city==='makkah'?'mk':'md',hotelN);
     if(segs){ for(var i=0;i<segs.length;i++){ if(iso>=segs[i].f&&iso<=segs[i].t) return segs[i].none?null:segs[i]; } }
     var r=sheetRate(city,hotelN,iso); return r?{s:r.s,q:r.q,t3:r.t3,d:r.d,r:r.r,live:1}:null; }
   /* a hotel's nights between two dates, grouped where the rate and the discount stay the same */
   function groups(o,city,hotelN,f,t){ var out=[], last=null;
-    for(var d=f, g=0; d<=t&&g<800; d=addD(d,1), g++){ var p=availIn(o,city,hotelN,d), r=nightRate(o,city,hotelN,d), k=p+'#'+(r?[r.s,r.q,r.t3,r.d,r.r,r.live?1:0].join('|'):'x');
+    for(var d=f, g=0; d<=t&&g<800; d=addD(d,1), g++){ var p=availIn(o,city,hotelN,d), r=nightRate(o,city,hotelN,d), k=p+'#'+(r?[r.s,r.q,r.t3,r.d,r.r,r.live?1:0,r.net?1:0].join('|'):'x');
       if(last&&last.k===k){ last.t=d; last.n++; } else { last={k:k,f:d,t:d,n:1,pc:p,r:r}; out.push(last); } }
     return out; }
   function after(x,p){ return x*(1-p/100); }
@@ -17507,7 +17524,7 @@ select.rm-locked{opacity:.55;pointer-events:none;background:#EEF2EF}
   /* read the form once per redraw: what is typed, what the running offer allows, and whether anything blocks the discount */
   function prepare(){ ensure(); CUR=active(today()); var dep=gv('dz-depdate');
     ST={typed:typed(),max:0,block:'',rows:[],offer:CUR?label(CUR):''};
-    if(!all().length) ST.block='nolist'; else if(!CUR) ST.block='ended';
+    if(!all().length) ST.block='nolist'; else if(!CUR) ST.block='ended'; else if(CUR.net) ST.block='net';
     if(dep&&isIso(dep)){ var t0=new Date(dep).getTime();
       rows().forEach(function(r,i){ var t=t0, info={i:i,mk:r.mk,md:r.md,c:{}};
         legs(r.mk,r.md).forEach(function(l){ for(var k=0;k<l[2];k++){ if(l[1]){ var a=avail(l[0],l[1],isoT(t)), c=info.c[l[0]]||(info.c[l[0]]={hotel:l[1],min:a,max:a,n:0,listed:!!listRow(CUR,l[0],l[1])}); c.min=Math.min(c.min,a); c.max=Math.max(c.max,a); c.n++; if(a>ST.max) ST.max=a; } t+=DAY; } });
@@ -17572,7 +17589,8 @@ select.rm-locked{opacity:.55;pointer-events:none;background:#EEF2EF}
     if(!all().length){ chip.className='ob-chip bad'; chip.textContent='No offer saved'; }
     else if(!CUR){ chip.className='ob-chip bad'; chip.textContent='No offer is running today'; }
     else { chip.className='ob-chip'; chip.textContent=label(CUR)+(CUR.until?' · valid until '+dl(CUR.until):''); }
-    if(ST.block==='nolist'){ msg='<div class="ob-err">No supplier offer is saved, so no discount is applied. Press "Supplier offers &amp; rate check" and load the offer file.</div>'; dm='Load an offer first.'; dcol='#B03A2E'; }
+    if(ST.block==='net'){ msg='<div class="ob-info">'+E(label(CUR))+' gives net rates, not a % discount, so nothing is taken off the hotel nights here. Press "Supplier offers &amp; rate check" to see what you pay the supplier.</div>'; dm='The running offer has net rates, no %.'; }
+    else if(ST.block==='nolist'){ msg='<div class="ob-err">No supplier offer is saved, so no discount is applied. Press "Supplier offers &amp; rate check" and load the offer file.</div>'; dm='Load an offer first.'; dcol='#B03A2E'; }
     else if(ST.block==='ended'){ var past=all().filter(function(o){ return o.until&&o.until<td; }).sort(function(a,b){ return b.until.localeCompare(a.until); })[0], nxt=all().filter(function(o){ return o.from&&o.from>td; }).sort(function(a,b){ return a.from.localeCompare(b.from); })[0];
       msg='<div class="ob-err">No offer is running today'+(past?' ('+label(past)+' ended on '+dl(past.until)+')':'')+(nxt?'. The next one, '+label(nxt)+', starts on '+dl(nxt.from):'')+'. No discount is applied.</div>'; dm='No offer is running today.'; dcol='#B03A2E'; }
     else if(ST.block==='nodate'){ msg='<div class="ob-err">Enter the departure date in step 1. The discount depends on the dates, so none is applied yet.</div>'; dm='Enter the departure date first.'; dcol='#B03A2E'; }
@@ -17582,7 +17600,7 @@ select.rm-locked{opacity:.55;pointer-events:none;background:#EEF2EF}
     if(dmsg){ dmsg.textContent=dm; dmsg.style.color=dcol; }
     var usingVouchers=false; try{ usingVouchers=(typeof DESIGNER_SHEET_STYLE!=='undefined'&&DESIGNER_SHEET_STYLE==='trio'&&typeof window.dzTrioRows==='function'&&!!window.dzTrioRows()); }catch(e){}
     if(usingVouchers) msg+='<div class="ob-info">The 3 Hotels sheet is using promo vouchers right now, so this discount is not on that sheet.</div>';
-    if(ST.rows.length&&ST.block!=='nolist'&&ST.block!=='ended'){ tbl='<table><tr><th>Option</th><th>Makkah</th><th>Madinah</th><th>Price per person</th></tr>'+ST.rows.map(function(r){ var p=price2(r);
+    if(ST.rows.length&&ST.block!=='nolist'&&ST.block!=='ended'&&ST.block!=='net'){ tbl='<table><tr><th>Option</th><th>Makkah</th><th>Madinah</th><th>Price per person</th></tr>'+ST.rows.map(function(r){ var p=price2(r);
         return '<tr><td>'+(r.i+1)+'</td><td>'+cityCell(r.c.makkah)+'</td><td>'+cityCell(r.c.madinah)+'</td><td>'+(p?(p.a!==p.b?'<b>PKR '+fmt(p.a)+'</b><small>'+p.rt+' · was PKR '+fmt(p.b)+' · you give PKR '+fmt(p.b-p.a)+'</small>':'<b>PKR '+fmt(p.a)+'</b><small>'+p.rt+' · no discount</small>'):'—')+'</td></tr>'; }).join('')+'</table>'+
         '<div class="ob-how">The discount is taken off the hotel rate of each night, never more than the supplier gives for that hotel and night. Visa, ziyarat, PSF and ticket are not discounted. On 20 Dec and 10 Jan (the edge of two date ranges) the smaller discount is used. This box is for the admin only; it is not on the downloaded sheet.</div>'; }
     var m=bx.querySelector('[data-t="msg"]'), tb=bx.querySelector('[data-t="tbl"]'); if(m.__h!==msg){ m.innerHTML=msg; m.__h=msg; } if(tb.__h!==tbl){ tb.innerHTML=tbl; tb.__h=tbl; } }
@@ -17595,7 +17613,7 @@ select.rm-locked{opacity:.55;pointer-events:none;background:#EEF2EF}
   function plain(){ var l=lastOffer(); return {no:0,title:'',from:'',until:'',slabs:[],mk:[],md:[],minus:minus(l),ord:ordOf(l)}; }     /* nothing chosen yet: only used to fill the hotel lists */
   function pickOffer(){ var a=active(today())||lastOffer(); return a?String(a.no):''; }                                    /* the running offer, else the newest */
   function status(o){ var td=today(); if(DK.sel==='draft') return 'not saved yet'; if(!o) return 'no offer'; if(o.until&&o.until<td) return 'ended '+dl(o.until); if(o.from&&o.from>td) return 'starts '+dl(o.from); return 'running now'; }
-  function optText(o){ return label(o)+(o.title?' · '+o.title:'')+' · vouchers '+(o.from?ds(o.from):'?')+' to '+(o.until?dl(o.until):'?'); }
+  function optText(o){ return label(o)+(o.title?' · '+o.title:'')+(o.net?' · net rates':'')+' · vouchers '+(o.from?ds(o.from):'?')+' to '+(o.until?dl(o.until):'?'); }
 
   /* ---------- what the office pays: the offer % and its own minus, both taken off ---------- */
   function minus(o){ var m=(o&&o.minus)||{}, s=parseFloat(m.s), r=parseFloat(m.r); return {s:(isFinite(s)&&s>=0)?s:6,r:(isFinite(r)&&r>=0)?r:24}; }
@@ -17605,7 +17623,8 @@ select.rm-locked{opacity:.55;pointer-events:none;background:#EEF2EF}
   function pay(o,r,p){ if(!r) return null; var M=minus(o), od=ordOf(o), a={s:net(r.s,p,M.s,od),r:net(r.r,p,M.r,od)};
     [['q',4],['t3',3],['d',2]].forEach(function(t){ a[t[0]]=(r.r>0)?a.r/t[1]:net(r[t[0]],p,M.r/t[1],od); }); return a; }
   function sheetPP(r){ return {s:r.s>0?r.s:null,r:r.r>0?r.r:null,q:r.r>0?r.r/4:(r.q>0?r.q:null),t3:r.r>0?r.r/3:(r.t3>0?r.t3:null),d:r.r>0?r.r/2:(r.d>0?r.d:null)}; }
-  function countedAs(o){ var M=minus(o); return (ordOf(o)==='p'?'hotel rate − offer %, then − your minus':'hotel rate − your minus, then − offer %')+'. Your minus is '+f2(M.s)+' per person in sharing and '+f2(M.r)+' per room, per night'; }
+  function countedAs(o){ var M=minus(o); if(o&&o.net) return (M.s>0||M.r>0)?('the net rate of the offer − your minus. Your minus is '+f2(M.s)+' per person in sharing and '+f2(M.r)+' per room, per night'):'the net rate of the offer, as it is on the supplier\'s list. Nothing more is taken off';
+    return (ordOf(o)==='p'?'hotel rate − offer %, then − your minus':'hotel rate − your minus, then − offer %')+'. Your minus is '+f2(M.s)+' per person in sharing and '+f2(M.r)+' per room, per night'; }
 
   /* one booking: up to three stays in a row, night by night */
   function booking(o){ var B={rows:[],n:0,pay:{s:0,q:0,t3:0,d:0,r:0},sheet:{s:0,q:0,t3:0,d:0,r:0},ok:{s:true,q:true,t3:true,d:true,r:true},miss:0,out:0,live:false,later:[],need:[],from:DK.ci,to:DK.ci};
@@ -17628,22 +17647,23 @@ select.rm-locked{opacity:.55;pointer-events:none;background:#EEF2EF}
   function resultHtml(o){ var h='', T=[['s','Sharing'],['q','Quad'],['t3','Triple'],['d','Double']];
     if(!o) return '<div class="ob-info">No offer is saved yet. Press "Load file" and choose the offer file, or press "New offer".</div>';
     if(DK.sel==='draft') h+='<div class="ob-info">You are checking the new offer. It is not saved yet.</div>';
-    var B=booking(o), M=minus(o), od=ordOf(o), V=visaOf(o), sp=span(o), full;
+    var B=booking(o), M=minus(o), od=ordOf(o), V=visaOf(o), sp=span(o), full, NET=!!o.net, allNet=NET&&B.rows.length>0&&B.rows.every(function(r){ return r.r&&r.r.net; }), hasM=(M.s>0||M.r>0);
+    var tw2=function(x,y){ return (allNet&&x>0&&y!=null&&Math.abs(x-y)<1e-9)?'<b>'+f2(y)+'</b>':two(x,y); }, hint=NET?('net rate of the offer'+(hasM?' − your minus':'')+' = you pay'):'rate − your minus − offer % = you pay';
     if(!isIso(DK.ci)) return h+'<div class="ob-info">Type the check-in date, then choose the hotel and the nights of each stay.</div>';
     if(B.need.length) h+='<div class="ob-err">Choose the hotel for stay '+B.need.join(' and ')+'.</div>';
     if(!B.rows.length) return h+(B.need.length?'':'<div class="ob-info">Choose the hotel and type the nights of stay 1. Stays 2 and 3 are optional.</div>');
     full=!B.need.length;
     h+='<div class="of-res"><div class="of-res-h"><b>You pay the supplier · '+ds(B.from)+' → '+dl(B.to)+' · '+B.n+' night'+(B.n===1?'':'s')+'</b><span>'+(DK.sel==='draft'?'new offer':E(label(o)))+' · SAR per person</span></div>'+
-      '<div class="of-tiles">'+T.map(function(t){ var ok=B.ok[t[0]]&&full, x=B.pay[t[0]]; return '<div class="of-tile" data-ty="'+t[0]+'" data-h="'+(ok?f2(x):'')+'"><small>'+t[1]+'</small><b>'+(ok?f2(x+V):'—')+'</b><i>'+(ok?(V>0?'hotels '+f2(x)+' + visa '+f2(V):'hotels only · full rate '+f2(B.sheet[t[0]])):(full?'not available for these nights':'choose every hotel first'))+'</i></div>'; }).join('')+'</div>'+
-      '<table class="of-t"><tr><th>Nights of</th><th>Hotel</th><th>Nights</th><th>Offer</th><th>Sharing, per night<small>rate − your minus − offer % = you pay</small></th><th>Room, per night<small>rate − your minus − offer % = you pay</small></th></tr>'+
-      B.rows.map(function(r){ return '<tr><td>'+(r.f===r.t?ds(r.f):ds(r.f)+' – '+ds(r.t))+'</td><td><b>'+E(r.h)+'</b> · '+(r.c==='makkah'?'Makkah':'Madinah')+'</td><td>'+r.n+'</td><td><b>'+pc(r.pc)+'</b>'+(r.out?'<small>outside the list dates</small>':(!r.on?'<small>not on this offer</small>':''))+'</td>'+
-          (r.r?'<td>'+steps(r.r.s,M.s,r.pc,od,r.a.s)+'</td><td>'+steps(r.r.r,M.r,r.pc,od,r.a.r)+'</td>':'<td colspan="2" style="color:#B03A2E">no rate found in Hotel rates for these nights</td>')+'</tr>'; }).join('')+
-      '<tr class="of-tot"><td>Hotels total</td><td></td><td>'+B.n+'</td><td></td><td>'+((B.ok.s&&full)?two(B.sheet.s,B.pay.s):'—')+'</td><td>'+((B.ok.r&&full)?two(B.sheet.r,B.pay.r):'—')+'</td></tr></table>'+
+      '<div class="of-tiles">'+T.map(function(t){ var ok=B.ok[t[0]]&&full, x=B.pay[t[0]]; return '<div class="of-tile" data-ty="'+t[0]+'" data-h="'+(ok?f2(x):'')+'"><small>'+t[1]+'</small><b>'+(ok?f2(x+V):'—')+'</b><i>'+(ok?(V>0?'hotels '+f2(x)+' + visa '+f2(V):(allNet&&!hasM?'hotels only · net rate of the offer':'hotels only · full rate '+f2(B.sheet[t[0]]))):(full?'not available for these nights':'choose every hotel first'))+'</i></div>'; }).join('')+'</div>'+
+      '<table class="of-t"><tr><th>Nights of</th><th>Hotel</th><th>Nights</th><th>Offer</th><th>Sharing, per night<small>'+hint+'</small></th><th>Room, per night<small>'+hint+'</small></th></tr>'+
+      B.rows.map(function(r){ return '<tr><td>'+(r.f===r.t?ds(r.f):ds(r.f)+' – '+ds(r.t))+'</td><td><b>'+E(r.h)+'</b> · '+(r.c==='makkah'?'Makkah':'Madinah')+'</td><td>'+r.n+'</td><td><b>'+((r.r&&r.r.net)?'net rate':((NET&&r.on&&!r.out&&!r.r)?'—':pc(r.pc)))+'</b>'+(r.out?'<small>outside the list dates</small>':(!r.on?'<small>not on this offer</small>':''))+'</td>'+
+          (r.r?'<td>'+steps(r.r.s,M.s,r.pc,od,r.a.s)+'</td><td>'+steps(r.r.r,M.r,r.pc,od,r.a.r)+'</td>':'<td colspan="2" style="color:#B03A2E">'+((NET&&r.on&&!r.out)?'the offer has no rate for these nights (a dash on the supplier\'s list)':'no rate found in Hotel rates for these nights')+'</td>')+'</tr>'; }).join('')+
+      '<tr class="of-tot"><td>Hotels total</td><td></td><td>'+B.n+'</td><td></td><td>'+((B.ok.s&&full)?tw2(B.sheet.s,B.pay.s):'—')+'</td><td>'+((B.ok.r&&full)?tw2(B.sheet.r,B.pay.r):'—')+'</td></tr></table>'+
       '<div class="ob-how">Counted per night: '+countedAs(o)+'. Quad, triple and double per person are the room ÷ 4, 3 and 2.'+(V>0?' Visa '+f2(V)+' is added per person as it is, with no discount.':' No visa is added (the Visa box is empty).')+
-        (B.out?' <b style="color:#B03A2E">'+B.out+' night(s) are outside the dates of this offer\'s list ('+dl(sp.f)+' to '+dl(sp.t)+'), so they get no offer %.</b>':'')+
-        ((o.rates&&o.rates.at&&!B.live&&DK.sel!=='draft')?' Hotel rates are the ones kept with '+E(label(o))+' on '+dl(o.rates.at)+(B.later.length?' ('+E(B.later.join(', '))+')':'')+'.':'')+
+        (B.out?' <b style="color:#B03A2E">'+B.out+' night(s) are outside the dates of this offer\'s list ('+dl(sp.f)+' to '+dl(sp.t)+'), so '+(NET?'they are counted at your usual Hotel rates, not at the net rate of the offer.':'they get no offer %.')+'</b>':'')+
+        ((o.rates&&o.rates.at&&!B.live&&DK.sel!=='draft'&&!allNet)?' Hotel rates are the ones kept with '+E(label(o))+' on '+dl(o.rates.at)+(B.later.length?' ('+E(B.later.join(', '))+')':'')+'.':'')+
         (B.live?' <b style="color:#B03A2E">Some hotel rates were read from Hotel rates today, because they were not kept with the offer.</b>':'')+
-        (B.miss?' <b style="color:#B03A2E">'+B.miss+' night(s) have no rate in Hotel rates and are not in the totals.</b>':'')+'</div></div>';
+        (B.miss?' <b style="color:#B03A2E">'+B.miss+' night(s) have no rate '+(NET?'for these dates':'in Hotel rates')+' and are not in the totals.</b>':'')+'</div></div>';
     return h; }
 
   function openDesk(){ if(!admin()){ say('Supplier offers are for the admin only','err'); return; } ensure();
@@ -17682,7 +17702,14 @@ select.rm-locked{opacity:.55;pointer-events:none;background:#EEF2EF}
     if(k==='c'){ L.c=t.value; L.h=''; } else if(k==='h') L.h=t.value; else L.n=t.value; drawDesk(); }
   function put(ov,k,v){ var i=ov.querySelector('[data-k="'+k+'"]'), act=document.activeElement; if(!i||i===act||(i._twin&&i._twin===act)) return; v=(v==null?'':String(v)); if(i.value!==v) i.value=v; if(i._twin&&typeof _tdSync==='function') _tdSync(i); }
   /* one line per hotel: the middle of every stay range (the edge nights are in the booking check) */
-  function allTable(o){ function side(city,keyL,title){ var L=o[keyL]||[]; if(!L.length) return '';
+  /* a net-rate offer: the list as the supplier printed it */
+  function netTable(o){ var M=minus(o), hasM=(M.s>0||M.r>0), q5=['mk','md'].some(function(k){ return (o[k]||[]).some(function(h){ return h.q5; }); });
+    function cell(x,m){ return x>0?((hasM&&m>0)?f2(x)+' <span class="of-arrow">→</span> <b>'+f2(Math.max(0,x-m))+'</b>':'<b>'+f2(x)+'</b>'):'—'; }
+    function side(keyL,title){ var L=o[keyL]||[]; if(!L.length) return '';
+      return '<h5>'+title+'</h5><table class="of-t"><tr><th rowspan="2">Hotel</th>'+o.slabs.map(function(s){ return '<th colspan="'+(q5?3:2)+'">Nights '+ds(s.f)+' – '+dl(s.t)+'<small>check-out by '+dl(addD(s.t,1))+'</small></th>'; }).join('')+'</tr><tr>'+o.slabs.map(function(){ return '<th>Sharing</th><th>Room</th>'+(q5?'<th>Quint room</th>':''); }).join('')+'</tr>'+
+        L.map(function(h){ return '<tr><td><b>'+E(h.n)+'</b></td>'+o.slabs.map(function(s,i){ var q=num((h.q5||[])[i]); return '<td>'+cell(num((h.s||[])[i]),M.s)+'</td><td>'+cell(num((h.r||[])[i]),M.r)+'</td>'+(q5?'<td>'+(q>0?f2(q):'—')+'</td>':''); }).join('')+'</tr>'; }).join('')+'</table>'; }
+    return side('mk','Makkah hotels')+side('md','Madinah hotels')+'<div class="ob-how">SAR per night, net: this is what you pay'+(hasM?' (the price after the arrow is after your minus)':'')+'. Sharing is per person. Room is one room, for a double, triple or quad. '+(q5?'Quint room is one room with 5 beds: it is shown for your information and the booking check does not count it. ':'')+'— means the supplier\'s list has no rate for those dates.</div>'; }
+  function allTable(o){ if(o&&o.net) return netTable(o); function side(city,keyL,title){ var L=o[keyL]||[]; if(!L.length) return '';
       return '<h5>'+title+'</h5><table class="of-t"><tr><th rowspan="2">Hotel</th>'+o.slabs.map(function(s){ return '<th colspan="3">'+ds(s.f)+' – '+dl(s.t)+'</th>'; }).join('')+'</tr><tr>'+o.slabs.map(function(){ return '<th>Offer</th><th>Sharing</th><th>Room</th>'; }).join('')+'</tr>'+
         L.map(function(h){ return '<tr><td><b>'+E(h.n)+'</b></td>'+o.slabs.map(function(s){ var len=Math.round((new Date(s.t+'T00:00:00Z')-new Date(s.f+'T00:00:00Z'))/DAY)+1, f=len>=3?addD(s.f,1):s.f, t=len>=3?addD(s.t,-1):s.t, G=groups(o,city,h.n,f,t), g=G[0], star=G.length>1?'*':'';
             if(!g) return '<td>—</td><td>—</td><td>—</td>'; var a=pay(o,g.r,g.pc);
@@ -17697,7 +17724,8 @@ select.rm-locked{opacity:.55;pointer-events:none;background:#EEF2EF}
     ov.querySelector('[data-act="print"]').style.display=(o&&DK.sel!=='draft')?'':'none';
     put(ov,'ci',DK.ci); var Mo=minus(o), Vo=visaOf(o); put(ov,'ms',o?Mo.s:''); put(ov,'mr',o?Mo.r:''); put(ov,'visa',(o&&Vo)?Vo:'');
     ['ms','mr','visa'].forEach(function(k){ var e=ov.querySelector('[data-k="'+k+'"]'); if(e) e.disabled=!o; });
-    var fv=ov.querySelector('[data-t="forv"]'), sp=o?span(o):{f:'',t:''}, fh=(o&&DK.sel!=='draft'&&o.from&&o.until)?E(label(o))+' is for vouchers made from <b>'+dl(o.from)+'</b> to <b>'+dl(o.until)+'</b>. The stay itself can be later: every night gets the % that the list gives for that date'+(sp.f?' (the list covers stays from '+dl(sp.f)+' to '+dl(sp.t)+')':'')+'.':'';
+    var fv=ov.querySelector('[data-t="forv"]'), sp=o?span(o):{f:'',t:''}, fh=(o&&DK.sel!=='draft'&&o.from&&o.until)?E(label(o))+' is for vouchers made from <b>'+dl(o.from)+'</b> to <b>'+dl(o.until)+'</b>. The stay itself can be later: '+(o.net?('every night is counted at the net rate the list gives for that date'+(sp.f?' (the list covers nights from '+dl(sp.f)+' to '+dl(sp.t)+', check-out by '+dl(addD(sp.t,1))+')':'')):('every night gets the % that the list gives for that date'+(sp.f?' (the list covers stays from '+dl(sp.f)+' to '+dl(sp.t)+')':'')))+'.':'';
+    var sm=ov.querySelector('[data-t="ed"]>summary'), smt=(o&&o.net)?'Offer details: dates and the net rate list':'Offer details: dates and the discount list'; if(sm&&sm.textContent!==smt) sm.textContent=smt;
     if(fv.__h!==fh){ fv.innerHTML=fh; fv.__h=fh; fv.style.display=fh?'':'none'; }
     var base=o||plain();
     DK.legs.forEach(function(Lg,i){ var row=ov.querySelector('[data-leg="'+i+'"]'); if(!row) return; var cs=row.querySelector('[data-l="c"]'), hs=row.querySelector('[data-l="h"]'), ns=row.querySelector('[data-l="n"]');
@@ -17715,18 +17743,23 @@ select.rm-locked{opacity:.55;pointer-events:none;background:#EEF2EF}
     function tab(city,list,title){ var L=list.concat([{n:'',d:[]},{n:'',d:[]}]);
       return '<h5>'+title+'</h5><table data-city="'+city+'"><tr><th>Hotel name (as in Hotel rates)</th>'+o.slabs.map(function(s,i){ return '<th>Range '+(i+1)+' %</th>'; }).join('')+'</tr>'+
         L.map(function(h){ return '<tr><td><input type="text" data-e="n" value="'+E(h.n)+'" placeholder="add a hotel"></td>'+o.slabs.map(function(s,i){ return '<td class="p"><input type="number" min="0" max="100" step="0.5" data-e="d" data-s="'+i+'" value="'+E(h.n?(parseFloat((h.d||[])[i])||0):'')+'"></td>'; }).join('')+'</tr>'; }).join('')+'</table>'; }
+    function ntab(city,list,title){ var L=list.concat([{n:''},{n:''}]);
+      return '<h5>'+title+'</h5><table data-city="'+city+'"><tr><th>Hotel name (as in Hotel rates)</th>'+o.slabs.map(function(s,i){ return '<th>Range '+(i+1)+' sharing</th><th>Range '+(i+1)+' room</th><th>Range '+(i+1)+' quint room</th>'; }).join('')+'</tr>'+
+        L.map(function(h){ return '<tr><td><input type="text" data-e="n" value="'+E(h.n)+'" placeholder="add a hotel"></td>'+o.slabs.map(function(s,i){ return ['s','r','q5'].map(function(f){ var v=num((h[f]||[])[i]); return '<td class="p" style="width:86px"><input type="number" min="0" step="0.5" data-e="'+f+'" data-s="'+i+'" value="'+((h.n&&v>0)?v:'')+'"></td>'; }).join(''); }).join('')+'</tr>'; }).join('')+'</table>'; }
     bd.innerHTML='<div class="ob-row"><div><label>Offer number</label><input type="text" value="'+E(DK.sel==='draft'?'OF-'+('00'+nextNo()).slice(-3)+' (new)':label(o))+'" disabled></div><div style="flex:1;min-width:240px"><label>Title (your own words)</label><input type="text" data-e="title" maxlength="80" value="'+E(o.title||'')+'" placeholder="e.g. 7 days special offer"></div>'+
         '<div><label>Vouchers from (launch day)</label><input type="date" data-e="from" value="'+E(o.from||'')+'"></div><div><label>Vouchers until (last day)</label><input type="date" data-e="until" value="'+E(o.until||'')+'"></div></div>'+
       '<div class="ob-row">'+o.slabs.map(function(s,i){ return '<div><label>Stay range '+(i+1)+' from</label><input type="date" data-e="f" data-s="'+i+'" value="'+E(s.f)+'"></div><div><label>Stay range '+(i+1)+' to</label><input type="date" data-e="t" data-s="'+i+'" value="'+E(s.t)+'"></div>'; }).join('')+'</div>'+
-      '<div class="ob-row"><div style="min-width:290px"><label>How the supplier counts</label><select data-e="ord"><option value="m"'+(od==='m'?' selected':'')+'>First your minus, then the offer %</option><option value="p"'+(od==='p'?' selected':'')+'>First the offer %, then your minus</option></select></div></div>'+
-      tab('mk',o.mk||[],'Makkah hotels')+tab('md',o.md||[],'Madinah hotels')+
-      '<div class="ob-row"><button type="button" class="btn btn-sm" data-act="save" style="background:#17693F;color:#fff">Save offer</button>'+((DK.sel!=='draft'&&!ended)?'<button type="button" class="btn btn-sm" data-act="refresh">Take the rates again from Hotel rates</button>':'')+'</div>'+
-      '<div class="ob-how">'+(o.rates&&o.rates.at?'The hotel rates kept with this offer are the ones of '+dl(o.rates.at)+'. Changing Hotel rates later does not change them'+(ended?'; this offer has ended, so they stay as they are. ':', unless you press the button above. '):'')+'A saved offer cannot be deleted. This stays in your office data. It is not part of the website file and is never sent to customers or agents.</div>';
+      (o.net?'<div class="ob-how" style="margin-top:10px">Net rate offer: type the price the supplier prints, SAR per night. Sharing is per person, Room is the whole room (double, triple or quad), Quint room is a room with 5 beds. An empty box means no rate for those dates. A range is from its first night to its last night.</div>':'')+
+      '<div class="ob-row"'+(o.net?' style="display:none"':'')+'><div style="min-width:290px"><label>How the supplier counts</label><select data-e="ord"><option value="m"'+(od==='m'?' selected':'')+'>First your minus, then the offer %</option><option value="p"'+(od==='p'?' selected':'')+'>First the offer %, then your minus</option></select></div></div>'+
+      (o.net?ntab:tab)('mk',o.mk||[],'Makkah hotels')+(o.net?ntab:tab)('md',o.md||[],'Madinah hotels')+
+      '<div class="ob-row"><button type="button" class="btn btn-sm" data-act="save" style="background:#17693F;color:#fff">Save offer</button>'+((DK.sel!=='draft'&&!ended&&!o.net)?'<button type="button" class="btn btn-sm" data-act="refresh">Take the rates again from Hotel rates</button>':'')+'</div>'+
+      '<div class="ob-how">'+(o.net?'These are the supplier\'s own prices for this offer. Your Hotel rates list is not used for them and is not changed by this offer. ':'')+((!o.net&&o.rates&&o.rates.at)?'The hotel rates kept with this offer are the ones of '+dl(o.rates.at)+'. Changing Hotel rates later does not change them'+(ended?'; this offer has ended, so they stay as they are. ':', unless you press the button above. '):'')+'A saved offer cannot be deleted. This stays in your office data. It is not part of the website file and is never sent to customers or agents.</div>';
     try{ if(typeof enhanceDates==='function') enhanceDates(bd); }catch(e){} }
   function readEditor(){ var bd=$('of-ov').querySelector('[data-t="edbody"]'), q=function(s){ return Array.prototype.slice.call(bd.querySelectorAll(s)); }, v=function(s){ var e=bd.querySelector(s); return e?e.value:''; };
     var fs=q('[data-e="f"]'), ts=q('[data-e="t"]'), slabs=fs.map(function(f,i){ return {f:f.value,t:(ts[i]||{}).value||''}; });
-    var list=function(city){ return q('table[data-city="'+city+'"] tr').map(function(tr){ var n=tr.querySelector('[data-e="n"]'); if(!n) return null; return {n:n.value,d:Array.prototype.slice.call(tr.querySelectorAll('[data-e="d"]')).map(function(x){ return x.value; })}; }).filter(Boolean); };
-    return {title:v('[data-e="title"]'),from:v('[data-e="from"]'),until:v('[data-e="until"]'),slabs:slabs,mk:list('mk'),md:list('md'),ord:v('[data-e="ord"]')}; }
+    var cur=chosen(), net=!!(cur&&cur.net), vals=function(tr,f){ return Array.prototype.slice.call(tr.querySelectorAll('[data-e="'+f+'"]')).map(function(x){ return x.value; }); };
+    var list=function(city){ return q('table[data-city="'+city+'"] tr').map(function(tr){ var n=tr.querySelector('[data-e="n"]'); if(!n) return null; var z={n:n.value,d:vals(tr,'d')}; if(net){ z.s=vals(tr,'s'); z.r=vals(tr,'r'); z.q5=vals(tr,'q5'); } return z; }).filter(Boolean); };
+    var out={title:v('[data-e="title"]'),from:v('[data-e="from"]'),until:v('[data-e="until"]'),slabs:slabs,mk:list('mk'),md:list('md'),ord:v('[data-e="ord"]')}; if(net) out.kind='net'; return out; }
   function addOffer(o){ var x=window.EXTRAS; if(!x) return null; ensure(); var l=lastOffer(); if(!o.minus) o.minus=minus(l); if(!o.ord) o.ord=ordOf(l); if(!('visa' in o)&&visaOf(l)) o.visa=visaOf(l); o.no=nextNo(); heal(o); freeze(o,true); x.offers.push(o); persist(); return o; }
   /* offers are a record: nothing here removes a saved one. A restore from an older backup keeps them too. */
   function keep(list){ var x=window.EXTRAS; if(!x||!Array.isArray(list)) return 0; ensure(); var have={}, add=0; x.offers.forEach(function(o){ have[o.no]=1; });
@@ -17750,8 +17783,8 @@ select.rm-locked{opacity:.55;pointer-events:none;background:#EEF2EF}
       if(!o){ say('This file is not an offer list.','err'); return; } delete o.no; delete o.rates;
       if(!o.from||!o.until){ var l=lastOffer(); if(!o.minus) o.minus=minus(l); if(!o.ord) o.ord=ordOf(l); DK.draft=o; if(!o.from) o.from=today(); DK.sel='draft'; drawDesk(true); say('Enter the voucher dates, then press Save offer','info'); return; }
       var same=all().filter(function(z){ return z.from===o.from&&z.until===o.until; })[0];
-      if(same){ if(!confirm(label(same)+' already covers vouchers '+dl(o.from)+' to '+dl(o.until)+'. Replace its discount list with this file?')){ return; } same.title=o.title||same.title; same.slabs=o.slabs; same.mk=o.mk; same.md=o.md; freeze(same,false); persist(); DK.sel=String(same.no); say(label(same)+' updated from the file'); }
-      else { var a=addOffer(o); DK.sel=String(a.no); say(label(a)+' loaded: '+(a.mk||[]).length+' Makkah and '+(a.md||[]).length+' Madinah hotels'); }
+      if(same){ if(!confirm(label(same)+' already covers vouchers '+dl(o.from)+' to '+dl(o.until)+'. Replace its '+(o.net?'rate':'discount')+' list with this file?')){ return; } same.title=o.title||same.title; same.slabs=o.slabs; same.mk=o.mk; same.md=o.md; if(o.net) same.net=1; else delete same.net; freeze(same,false); persist(); DK.sel=String(same.no); say(label(same)+' updated from the file'); }
+      else { var a=addOffer(o); DK.sel=String(a.no); say(label(a)+' loaded: '+(a.mk||[]).length+' Makkah and '+(a.md||[]).length+' Madinah hotels'+(a.net?' (net rates)':'')); }
       drawDesk(true); redraw(); }; rd.readAsText(f); }
   function printDoc(o){ return '<!doctype html><html><head><meta charset="utf-8"><title>'+E(label(o))+'</title><style>@page{size:A4 landscape;margin:10mm}body{font-family:Arial,Helvetica,sans-serif;color:#111;font-size:11px}h1{font-size:18px;margin:0 0 2px}h5{font-size:13px;margin:14px 0 5px}p{margin:2px 0 0;color:#444}table{width:100%;border-collapse:collapse}th,td{border:1px solid #bbb;padding:4px 6px;text-align:left}th{background:#eee;font-size:10px}th small{display:block;font-weight:400}.ob-how{margin-top:8px;color:#444;font-size:10px}.of-arrow{color:#888}</style></head><body>'+
       '<h1>Supplier offer '+E(label(o))+(o.title?' — '+E(o.title):'')+'</h1><p>Vouchers issued from <b>'+dl(o.from)+'</b> to <b>'+dl(o.until)+'</b>'+(o.rates&&o.rates.at?' · hotel rates as of '+dl(o.rates.at):'')+' · printed '+dl(today())+' · office copy, not for customers</p>'+allTable(o)+'</body></html>'; }
@@ -17763,7 +17796,7 @@ select.rm-locked{opacity:.55;pointer-events:none;background:#EEF2EF}
     avail:function(city,name,iso){ ensure(); return availIn(active(today()),city,name,iso); },
     availOn:function(vdate,city,name,iso){ ensure(); return availIn(active(vdate),city,name,iso); },
     norm:norm,offers:function(){ ensure(); return all(); },active:function(d){ ensure(); return active(d||today()); },label:label,groups:groups,ppAfter:ppAfter,pay:pay,minus:minus,hotels:hotelsFor,keep:keep,desk:function(){ return DK; },printDoc:printDoc,open:openDesk,close:closeDesk,
-    load:function(j){ var o=norm(j); if(!o) return false; delete o.no; delete o.rates; ensure(); var same=all().filter(function(z){ return z.from===o.from&&z.until===o.until; })[0]; if(same){ same.title=o.title||same.title; same.slabs=o.slabs; same.mk=o.mk; same.md=o.md; freeze(same,false); persist(); } else addOffer(o); return true; }};
+    load:function(j){ var o=norm(j); if(!o) return false; delete o.no; delete o.rates; ensure(); var same=all().filter(function(z){ return z.from===o.from&&z.until===o.until; })[0]; if(same){ same.title=o.title||same.title; same.slabs=o.slabs; same.mk=o.mk; same.md=o.md; if(o.net) same.net=1; else delete same.net; freeze(same,false); persist(); } else addOffer(o); return true; }};
 })();
 </script>
 
