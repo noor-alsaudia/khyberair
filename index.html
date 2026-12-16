@@ -12832,7 +12832,7 @@ window.dzShowWorking=function(mkHotel, mdHotel, roomKey){
    ═══════════════════════════════════════════════════════════════════ */
 (function(){
 'use strict';
-var BUILD='v145-update';
+var BUILD='v146-update';
 window.AS_BUILD=BUILD;
 try{ console.log('%cAl Saudia build '+BUILD+' loaded','background:#1F5A3E;color:#fff;padding:3px 9px;border-radius:4px;font-weight:700'); }catch(e){}
 
@@ -15159,8 +15159,12 @@ if (typeof window.__onFirebaseReady === 'function') window.__onFirebaseReady();
 (function(){
   var KEY='dz_trio_v2', TYPES=['sharing','quad','triple','double'];
   function load(){ try{ var j=JSON.parse(localStorage.getItem(KEY)||'{}'); if(!Array.isArray(j.v)) j.v=['','','']; return j; }catch(e){ return {v:['','','']}; } }
-  var T=load();
-  function save(){ try{ localStorage.setItem(KEY,JSON.stringify(T)); }catch(e){} }
+  var T=load(), VKEYS=['v','date','ret','n1','n2','n3'];
+  /* a voucher, its dates and its nights belong to one sitting only: every time the app opens, the sheet starts on the hotel list of step 3 */
+  function forget(){ T.v=['','','']; T.date=''; T.ret=''; T.n1=''; T.n2=''; T.n3=''; }
+  forget();
+  function save(){ try{ var keep={}; Object.keys(T).forEach(function(k){ if(VKEYS.indexOf(k)<0) keep[k]=T[k]; }); localStorage.setItem(KEY,JSON.stringify(keep)); }catch(e){} }
+  try{ save(); }catch(e){}
   function E(x){ return String(x==null?'':x).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function val(id){ var e=document.getElementById(id); return e?e.value:''; }
   function num(x){ x=parseFloat(x); return isFinite(x)?x:0; }
@@ -15220,6 +15224,7 @@ if (typeof window.__onFirebaseReady === 'function') window.__onFirebaseReady();
     out.dateLine=(L.date&&L.total)?(dl(L.date).replace(/ \d{4}$/,'')+' – '+dl(L.out)):'';
     return out; }
   window.dzTrioRows=function(){ try{ return calc(); }catch(e){ return null; } };
+  window.dzTrioClear=function(){ forget(); save(); redraw(); };
   function redraw(){ if(typeof renderDesignerPreview==='function') renderDesignerPreview(); }
   function onChange(k,v){ var M=money(), L=plan(M);
     if(k.charAt(0)==='v'){ T.v[parseInt(k.slice(1),10)]=v; }
@@ -15265,7 +15270,7 @@ if (typeof window.__onFirebaseReady === 'function') window.__onFirebaseReady();
     function put(k,v){ var i=q('[data-k="'+k+'"]'); if(!i||i===act||(i._twin&&i._twin===act)) return; v=(v==null?'':String(v)); if(i.value!==v) i.value=v; if(i._twin&&typeof _tdSync==='function') _tdSync(i); }
     var optHtml='<option value="">— not used —</option>'+Lv.map(function(a){ return '<option value="'+E(a.id)+'">'+E((a.ref||'')+' · '+(a.mkHotel||'—')+' + '+(a.mdHotel||'—')+' · '+(a.days||'?')+' days')+'</option>'; }).join('');
     [0,1,2].forEach(function(i){ var sl=q('[data-k="v'+i+'"]'); if(!sl) return; if(sl.__html!==optHtml&&sl!==act){ sl.innerHTML=optHtml; sl.__html=optHtml; } var want=byId(T.v[i])?String(T.v[i]):''; if(sl!==act&&sl.value!==want) sl.value=want; });
-    text('hint',Lv.length?'Choose up to 3 vouchers. Leave all three empty to use the hotel list of step 3 instead.':'No promo vouchers are open right now (check the promo period in Promo hotels).');
+    text('hint',Lv.length?'Choose up to 3 vouchers for this sheet, or leave all three empty to use the hotel list of step 3. A voucher is not remembered: every time the app opens, the sheet starts on step 3.':'No promo vouchers are open right now (check the promo period in Promo hotels).');
     put('date',L.date); put('ret',L.ret); put('n1',L.n1); put('n2',L.n2); put('n3',L.n3); text('total',L.total+' nights.');
     put('so',has(T.so)?T.so:''); put('ro',has(T.ro)?T.ro:''); put('pct',has(T.pct)?T.pct:''); put('ticket',M.ticket||''); put('profit',has(T.profit)?T.profit:''); put('pkr',M.pkr); put('visa',M.visa); put('round',M.round);
     text('oso',M.own.so); text('oro',M.own.ro); text('opct',M.own.pct);
@@ -19514,6 +19519,8 @@ body.ro-user #ro-chip{display:block}
 .k5.ur .k5-iss{font-size:15px;font-weight:500;line-height:2.2;margin:10px 0 12px}
 .k5.ur .k5-strip{font-size:16.5px;font-weight:500;line-height:2.2;padding:6px 20px 12px}
 .k5.ur .k5-cont{font-family:'Plus Jakarta Sans',sans-serif}
+.t3-vnote{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;background:#FFF1C9!important;border:1.5px solid #D9B44A!important;font-size:13.5px!important;padding:10px 14px!important}
+.t3-vnote button{border:none;border-radius:8px;background:#0B3B2C;color:#fff;font:inherit;font-weight:700;font-size:12.5px;padding:8px 14px;cursor:pointer;white-space:nowrap}
 /* the extra boxes of the Partner details panel */
 #dz-partner-panel .pp-x{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}
 #dz-partner-panel .pp-x select,#dz-partner-panel .pp-x input{height:36px;width:100%}
@@ -19607,6 +19614,9 @@ body.ro-user #ro-chip{display:block}
     var inc=inclItems().map(function(t){ return '<span>'+e(sentence(t))+'</span>'; }).join('');
     var note=(!P&&x.rowData.length>3?'<div class="t3-note">This design shows 3 hotels. It uses the first 3 rows of your hotel list; the other '+(x.rowData.length-3)+' are left out.</div>':'')+
       (!P&&x.rowData.length<1?'<div class="t3-note">Add up to 3 hotel rows in step 3, or choose promo vouchers above.</div>':'');
+    if(P){ var refs=(P.work||[]).map(function(w){ return w.ref; }).filter(Boolean);
+      note='<div class="t3-note t3-vnote"><span>\u26a0 This sheet is made from promo voucher'+(refs.length>1?'s':'')+(refs.length?' <b>'+e(refs.join(', '))+'</b>':'')+'. The hotels of step 3 and the nights of step 2 are <b>not</b> used.</span>'+
+        '<button type="button" onclick="dzTrioClear()">Use the hotels of step 3</button></div>'; }
     return note+'<div class="pkg-sheet k5 k5-col" id="dz-export-sheet" '+x.styleVars+'><div class="k5-pat"></div><div class="k5-rule"></div>'+
       '<div class="k5-top">'+photo()+'<div class="k5-ttl"><div class="k5-h1">UMRAH</div><div class="k5-d">'+(days>0?'<b>'+e(String(days))+' DAYS</b>':'')+'<i>Package</i></div></div>'+
         '<div class="k5-side"><span class="k5-chip">SPECIAL OFFER</span><small>PUBLISHED DATE</small><b>'+pubDate()+'</b></div></div>'+
