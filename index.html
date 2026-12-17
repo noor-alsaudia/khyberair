@@ -2756,7 +2756,7 @@ function buildNewRecScreen() {
 <div><span class="hc-cap">Nights</span><input type="number" id="r-h-n3" min="0" inputmode="numeric" placeholder="0"></div>
 </div>
 <div class="hc-row2">
-<div><span class="hc-cap">Room</span><select id="r-h-room"><option value="sharing">Sharing</option><option value="quad">Quad</option><option value="triple">Triple</option><option value="double">Double</option></select></div>
+<div><span class="hc-cap">Room</span><select id="r-h-room"><option value="sharing">Sharing</option><option value="quint">Quint (5 beds)</option><option value="quad">Quad</option><option value="triple">Triple</option><option value="double">Double</option></select></div>
 <div><span class="hc-cap">Rate \u00b7 supplier offer</span><select id="r-h-rate" class="hc-rate"><option value="normal">Normal rate</option></select></div>
 <div><span class="hc-cap">Visa SAR / person</span><input type="number" id="r-h-visa" min="0" step="1" inputmode="numeric" style="width:104px"></div>
 <div id="r-h-nights" class="hc-nights"></div>
@@ -3738,12 +3738,17 @@ function exportAllots(){
 /* ── v144: hotels + nights on the passenger invoice, and what the hotels cost us (office only) ──
    Normal = the rate list by date, less the office's own nightly deduction. Promo = the saved promo list (Promo hotels screen).
    The cost is shown on this form, in the passenger detail and on the OFFICE invoice. It is never printed for the customer. */
-var HC_OCC={quad:4,triple:3,double:2};
+var HC_OCC={quad:4,triple:3,double:2,quint:5};
+/* one hotel however it is spelt: DAIF AJYAD = DHAIF AJYAD = "DAIF AJYAD HOTEL"; and any one name of an "A / B" entry */
+function hcKey2(x){ return hcKey(x).replace(/ /g,'').replace(/DH/g,'D').replace(/(.)\1+/g,'$1'); }
+function hcSameName(a,b){ if(a===b) return true; var kb=hcKey2(b); return !!kb&&String(a||'').split('/').some(function(p){ return hcKey2(p)===kb; }); }
+function hcRow(list,hotel,field){ list=list||[]; var i; for(i=0;i<list.length;i++){ if(list[i]&&list[i][field]===hotel) return list[i]; } for(i=0;i<list.length;i++){ if(list[i]&&hcSameName(list[i][field],hotel)) return list[i]; } return null; }
+function hcCanon(city,hotel){ var k=hcKey2(hotel), L=hcHotels(city); for(var i=0;i<L.length;i++){ if(hcKey2(L[i])===k) return L[i]; } return hotel; }
 function hcEl(i){ return document.getElementById(i); }
 function hcKey(x){ return String(x||'').toUpperCase().replace(/\([^)]*\)/g,' ').replace(/\bHOTEL\b/g,' ').replace(/[^A-Z0-9]+/g,' ').trim(); }
 function hcHotels(city){
   var out=[], seen={};
-  function add(n){ n=String(n||'').trim(); var k=hcKey(n); if(!n||!k||seen[k]) return; seen[k]=1; out.push(n); }
+  function add(n){ n=String(n||'').trim(); var k=hcKey2(n); if(!n||!k||seen[k]) return; seen[k]=1; out.push(n); }
   var lists=[]; try{ lists=lists.concat((window.DZDATA&&DZDATA.packages)||[]); }catch(e){} try{ lists=lists.concat(PACKAGES||[]); }catch(e){}
   lists.forEach(function(p){ ((city==='makkah'?p.makkahHotels:p.madinahHotels)||[]).forEach(function(x){ if(x) add(x.name); }); });
   try{ var P=window.PROMO&&PROMO.sheet(); if(P) (city==='makkah'?P.mk:P.md).forEach(function(x){ String(x.n||'').split('/').forEach(add); }); }catch(e){}
@@ -3756,7 +3761,9 @@ function hcFill(){
   });
   hcFillRates();
 }
-function hcSetSel(id,val){ var s=hcEl(id); if(!s) return; val=val||''; if(val&&![].slice.call(s.options).some(function(o){ return o.value===val; })){ var op=document.createElement('option'); op.value=val; op.textContent=val; s.appendChild(op); } s.value=val; }
+function hcSetSel(id,val){ var s=hcEl(id); if(!s) return; val=val||''; var ops=[].slice.call(s.options);
+  if(val&&!ops.some(function(o){ return o.value===val; })){ var k2=hcKey2(val), twin=ops.filter(function(o){ return o.value&&hcKey2(o.value)===k2; })[0]; if(twin&&id!=='r-h-rate') val=twin.value; }
+  if(val&&![].slice.call(s.options).some(function(o){ return o.value===val; })){ var op=document.createElement('option'); op.value=val; op.textContent=val; s.appendChild(op); } s.value=val; }
 function hcVisaDef(){ try{ var P=window.PROMO&&PROMO.sheet(), x=P?parseFloat(P.visa):NaN; if(isFinite(x)&&x>=0) return x; }catch(e){} return 0; }
 function hcVisaVal(){ var el=hcEl('r-h-visa'); if(!el||el.value==='') return hcVisaDef(); var x=parseFloat(el.value); return (isFinite(x)&&x>=0)?x:0; }
 function hcPaxAll(){ return document.querySelectorAll('#pax-blocks-container .pax-block').length; }
@@ -3777,7 +3784,7 @@ function hcDate(){ var d=v('r-depdate'); if(d) return d; var g=v('r-grp')&&grpBy
 function hcRead(){ var n=function(i){ return Math.max(0,parseInt(v(i))||0); };
   return {mk1:v('r-h-mk1')||'',md:v('r-h-md')||'',mk2:v('r-h-mk2')||'',n1:n('r-h-n1'),n2:n('r-h-n2'),n3:n('r-h-n3'),room:v('r-h-room')||'sharing',rate:(v('r-h-rate')||'normal'),promo:(v('r-h-rate')||'normal')!=='normal',visa:hcVisaVal(),date:hcDate()}; }
 function hcCalc(o){
-  var res={sar:0,nights:0,lines:[],miss:[],warn:[],ok:false,any:false,basis:''};
+  var res={sar:0,nights:0,lines:[],miss:[],warn:[],notes:[],ok:false,any:false,basis:''};
   var legs=[['makkah',o.mk1,o.n1],['madinah',o.md,o.n2],['makkah',o.mk2||o.mk1,o.n3]].filter(function(l){ return l[2]>0; });
   if(!legs.length) return res; res.any=true;
   if(legs.some(function(l){ return !l[1]; })){ res.warn.push('Choose the hotel for every stay that has nights.'); return res; }
@@ -3789,50 +3796,71 @@ function hcCalc(o){
   var iso=function(ms){ return new Date(ms).toISOString().slice(0,10); };
   var rateSel=o.rate||(o.promo?'promo':'normal'), OF=hcOffer(rateSel);
   if(/^of:/.test(rateSel)&&!OF){ res.warn.push('This supplier offer is no longer under Supplier offers. Choose another rate.'); return res; }
+  var bed=(room==='sharing'||room==='quint');     /* priced by the bed: a sharing bed, or a 5-bed room ÷ 5 */
+  var PER=hcPeriods().map(function(p){ return {p:p,f:new Date(p.validFrom).getTime(),u:new Date(p.validUntil).getTime()+DAY}; }).sort(function(a,b){ return b.f-a.f; });
+  /* the rate list on one night: the newest enabled period that covers the night and lists the hotel (same rule as the package designer) */
+  function listNight(city,hotel,ms){ for(var i=0;i<PER.length;i++){ var x=PER[i]; if(ms>=x.f&&ms<x.u){ var h=hcRow(city==='makkah'?x.p.makkahHotels:x.p.madinahHotels,hotel,'name'); if(h) return h; } } return null; }
+  /* one night, per person, from what the office pays for a sharing bed (s), a room (r), a 5-bed room (q5) or a per-person room price (pp).
+     Sharing with no sharing bed on sale takes the 5-bed room ÷ 5; a quint room where the hotel has none takes the sharing bed. Both are written under the cost. */
+  function pick(s,r,q5,pp){
+    if(room==='sharing') return s!=null?{v:s}:(q5!=null?{v:q5/5,alt:'q'}:null);
+    if(room==='quint') return q5!=null?{v:q5/5}:(s!=null?{v:s,alt:'s'}:null);
+    return r!=null?{v:r/HC_OCC[room]}:(pp!=null?{v:pp}:null); }
+  function normalNight(city,hotel,ms){ var h=listNight(city,hotel,ms); if(!h) return null;
+    var s=parseFloat(h.sharing)||0, r=parseFloat(h.room)||0, q5=parseFloat(h.quint)||0, pp=bed?0:(parseFloat(h[room])||0);
+    return pick(s>0?Math.max(0,s-so):null, r>0?Math.max(0,r-ro):null, q5>0?Math.max(0,q5-ro):null, pp>0?Math.max(0,pp-ro/HC_OCC[room]):null); }
+  function runLeg(l,fn){ var a={sum:0,miss:0,q:0,s:0,out:0,on:0}; for(var k=0;k<l[2];k++){ var x=fn(t+k*DAY); if(!x){ a.miss++; continue; } a.sum+=x.v; if(x.alt) a[x.alt]++; if(x.out) a.out++; else a.on++; } t+=l[2]*DAY; return a; }
+  function close(l,a){ var nn=function(n){ return n+' night'+(n===1?'':'s'); };
+    if(a.miss){ res.miss.push(l[1]+' ('+nn(a.miss)+' without a '+(bed?'sharing or quint':'room')+' rate)'); return; }
+    var sum=Math.round(a.sum*100)/100; res.sar+=sum; res.nights+=l[2]; res.lines.push({city:l[0],hotel:l[1],n:l[2],sar:sum});
+    if(a.q) res.notes.push(l[1]+': no sharing bed on '+nn(a.q)+', the quint room ÷ 5 is counted');
+    if(a.s) res.notes.push(l[1]+': no quint room on '+nn(a.s)+', the sharing bed is counted'); }
   if(rateSel==='promo'){
     if(!P||(!P.mk.length&&!P.md.length)){ res.warn.push('The promo rate list is not loaded yet (Promo hotels screen).'); return res; }
     var outD=iso(t+legs.reduce(function(x,l){ return x+l[2]; },0)*DAY);
     /* same rule as the Promo hotels screen: the whole stay has to sit inside the promo list dates */
-    if(o.date<P.validFrom||o.date>P.validTo||outD>P.validTo){ res.warn.push('This stay ('+fmtDate(o.date)+' \u2013 '+fmtDate(outD)+') is outside the promo list dates ('+fmtDate(P.validFrom)+' \u2013 '+fmtDate(P.validTo)+'). Choose another rate, or change the dates on the Promo hotels screen.'); return res; }
+    if(o.date<P.validFrom||o.date>P.validTo||outD>P.validTo){ res.warn.push('This stay ('+fmtDate(o.date)+' – '+fmtDate(outD)+') is outside the promo list dates ('+fmtDate(P.validFrom)+' – '+fmtDate(P.validTo)+'). Choose another rate, or change the dates on the Promo hotels screen.'); return res; }
     legs.forEach(function(l){
-      var a=l[0]==='makkah'?{mkHotel:l[1],n1:l[2],n2:0,n3:0,days:l[2]}:{mdHotel:l[1],n1:0,n2:l[2],n3:0,days:l[2]};
-      var q=PROMO.quote(a,pct,iso(t)); t+=l[2]*DAY;
-      if(q.miss.length){ res.miss.push(l[1]+' (not on the promo list)'); return; }
-      if(q.pp[room]==null){ res.miss.push(l[1]+' (no '+room+' rate on the promo list)'); return; }
-      res.sar+=q.pp[room]; res.nights+=l[2]; res.lines.push({city:l[0],hotel:l[1],n:l[2],sar:q.pp[room]});
+      var row=hcRow(l[0]==='makkah'?P.mk:P.md,l[1],'n');
+      if(!row){ t+=l[2]*DAY; res.miss.push(l[1]+' (not on the promo list)'); return; }
+      var nm=String(row.n).split('/')[0].trim();
+      if(room!=='quint'){   /* the app's own promo-desk figure whenever it has one */
+        var a=l[0]==='makkah'?{mkHotel:nm,n1:l[2],n2:0,n3:0,days:l[2]}:{mdHotel:nm,n1:0,n2:l[2],n3:0,days:l[2]}, q=null;
+        try{ q=PROMO.quote(a,pct,iso(t)); }catch(e){ q=null; }
+        if(q&&!q.miss.length&&q.pp[room]!=null){ t+=l[2]*DAY; res.sar+=q.pp[room]; res.nights+=l[2]; res.lines.push({city:l[0],hotel:l[1],n:l[2],sar:q.pp[room]}); return; }
+        if(!bed){ t+=l[2]*DAY; res.miss.push(l[1]+' (no '+room+' rate on the promo list)'); return; } }
+      var f=1-pct/100;
+      close(l,runLeg(l,function(ms){ var late=!!(P.split&&iso(ms)>=P.split), s=parseFloat(late?row.s2:row.s1)||0, q5=parseFloat(late?row.q2:row.q1)||0;
+        return pick(s>0?Math.max(0,s-so)*f:null,null,q5>0?Math.max(0,q5-ro)*f:null,null); }));
     });
     res.basis='Promo list: '+(room==='sharing'?('bed −'+so):('room −'+ro))+' SAR a night, then −'+pct+'%';
   } else if(OF){
     /* a saved supplier offer: the app's own "what the office pays" for each night (PROMODZ.groups / PROMODZ.pay) */
-    var KEYS={sharing:'s',quad:'q',triple:'t3',double:'d'}, kk=KEYS[room], outside=0, onOffer=0;
+    var KEYS={sharing:'s',quad:'q',triple:'t3',double:'d'}, kk=KEYS[room], outside=0, onOffer=0, OM=PROMODZ.minus(OF), od=(OF.ord==='p')?'p':'m';
     legs.forEach(function(l){
-      var f=iso(t), last=iso(t+(l[2]-1)*DAY), G=[], sum=0, miss=0; t+=l[2]*DAY;
-      try{ G=PROMODZ.groups(OF,l[0],l[1],f,last)||[]; }catch(e){ G=[]; }
-      G.forEach(function(g){ var val=null;
-        if(g.r&&g.r.live){   /* a night this offer does not cover: the rate list less the office's own deduction, as on a normal booking */
-          if(room==='sharing') val=g.r.s>0?Math.max(0,g.r.s-so):null; else val=g.r.r>0?Math.max(0,g.r.r-ro)/HC_OCC[room]:(g.r[kk]>0?Math.max(0,g.r[kk]-ro/HC_OCC[room]):null);
-          if(val!=null) outside+=g.n; }
-        else if(g.r){ var pay=PROMODZ.pay(OF,g.r,g.pc); val=(pay&&pay[kk]!=null)?pay[kk]:null; if(val!=null) onOffer+=g.n; }
-        if(val==null) miss+=g.n; else sum+=val*g.n; });
-      var cnt=G.reduce(function(a,g){ return a+g.n; },0); if(cnt<l[2]) miss+=l[2]-cnt;
-      if(miss){ res.miss.push(l[1]+' ('+miss+' night'+(miss===1?'':'s')+' without a '+(room==='sharing'?'sharing':'room')+' rate)'); return; }
-      sum=Math.round(sum*100)/100; res.sar+=sum; res.nights+=l[2]; res.lines.push({city:l[0],hotel:l[1],n:l[2],sar:sum});
+      var orow=hcRow(l[0]==='makkah'?OF.mk:OF.md,l[1],'n'), nm=orow?String(orow.n).split('/')[0].trim():hcCanon(l[0],l[1]);
+      var G=[], byDay={}; try{ G=PROMODZ.groups(OF,l[0],nm,iso(t),iso(t+(l[2]-1)*DAY))||[]; }catch(e){ G=[]; }
+      G.forEach(function(g){ var d=new Date(g.f+'T00:00:00Z').getTime(); for(var i=0;i<g.n;i++) byDay[iso(d+i*DAY)]=g; });
+      var a=runLeg(l,function(ms){ var day=iso(ms), g=byDay[day];
+        if(g&&g.r&&!g.r.live){ var pay=PROMODZ.pay(OF,g.r,g.pc)||{}, q5=null;
+          if(bed&&orow&&orow.q5){ var raw=0; (OF.slabs||[]).forEach(function(sl,i){ if(day>=sl.f&&day<=sl.t) raw=Math.max(raw,parseFloat(orow.q5[i])||0); });
+            if(raw>0){ var p=parseFloat(g.pc)||0; q5=Math.max(0,od==='p'?(raw*(1-p/100)-OM.r):((raw-OM.r)*(1-p/100))); } }
+          return pick(pay.s!=null?pay.s:null,null,q5,(!bed&&pay[kk]!=null)?pay[kk]:null); }
+        var y=normalNight(l[0],l[1],ms); if(y) y.out=1; return y; });   /* a night this offer does not cover: the rate list less the office's own deduction, as on a normal booking */
+      outside+=a.miss?0:a.out; onOffer+=a.miss?0:a.on; close(l,a);
     });
-    var OM=PROMODZ.minus(OF), om=(room==='sharing'?OM.s:OM.r);
-    res.basis=PROMODZ.label(OF)+(OF.title?' \u00b7 '+OF.title:'')+': '+(OF.net?'the net rate of the offer':'the rate list less the offer %')+(om>0?(', less '+(room==='sharing'?'bed':'room')+' \u2212'+om+' SAR a night'):'');
+    var om=(room==='sharing'?OM.s:OM.r);
+    res.basis=PROMODZ.label(OF)+(OF.title?' · '+OF.title:'')+': '+(OF.net?'the net rate of the offer':'the rate list less the offer %')+(om>0?(', less '+(room==='sharing'?'bed':'room')+' −'+om+' SAR a night'):'');
     if(outside) res.warn.push(outside+' night'+(outside===1?' is':'s are')+' outside this offer and '+(outside===1?'is':'are')+' counted at the normal rate.');
     if(!onOffer&&res.lines.length) res.warn.push('None of these nights is on this offer.');
   } else {
-    legs.forEach(function(l){
-      var sp=hcSplit(l[0],l[1],room==='sharing'?'sharing':'room',t,t+l[2]*DAY); t+=l[2]*DAY;
-      if(sp.missing||!sp.parts.length){ var m=sp.missing||l[2]; res.miss.push(l[1]+' ('+m+' night'+(m===1?'':'s')+' without a '+(room==='sharing'?'sharing':'room')+' rate on the rate list)'); return; }
-      var sum=0; sp.parts.forEach(function(p){ sum+=p.n*(room==='sharing'?Math.max(0,p.rate-so):Math.max(0,p.rate-ro)/HC_OCC[room]); });
-      sum=Math.round(sum*100)/100; res.sar+=sum; res.nights+=l[2]; res.lines.push({city:l[0],hotel:l[1],n:l[2],sar:sum});
-    });
+    legs.forEach(function(l){ close(l,runLeg(l,function(ms){ return normalNight(l[0],l[1],ms); })); });
     var off=room==='sharing'?so:ro;
     res.basis='Rate list'+(off?(room==='sharing'?(': bed −'+so):(': room −'+ro))+' SAR a night':'');
   }
-  res.sar=Math.round(res.sar*100)/100; res.ok=!res.miss.length&&res.lines.length===legs.length; res.rate=rateSel; res.visa=(o.visa>0?o.visa:0); res.total=Math.round((res.sar+res.visa)*100)/100; return res;
+  res.sar=Math.round(res.sar*100)/100; res.ok=!res.miss.length&&res.lines.length===legs.length;
+  if(res.notes.length) res.basis+=' · '+res.notes.join(' · ');
+  res.rate=rateSel; res.visa=(o.visa>0?o.visa:0); res.total=Math.round((res.sar+res.visa)*100)/100; return res;
 }
 /* the rate list, night by night: each night uses the newest enabled period that covers it and lists the hotel (same rule as the package designer) */
 function hcPeriods(){ var L=[]; try{ L=(window.DZDATA&&DZDATA.packages)||[]; }catch(e){} if(!L.length){ try{ L=PACKAGES||[]; }catch(e){} } return L.filter(function(p){ return p&&p.enabled!==false; }); }
@@ -12832,7 +12860,7 @@ window.dzShowWorking=function(mkHotel, mdHotel, roomKey){
    ═══════════════════════════════════════════════════════════════════ */
 (function(){
 'use strict';
-var BUILD='v146-update';
+var BUILD='v147-update';
 window.AS_BUILD=BUILD;
 try{ console.log('%cAl Saudia build '+BUILD+' loaded','background:#1F5A3E;color:#fff;padding:3px 9px;border-radius:4px;font-weight:700'); }catch(e){}
 
