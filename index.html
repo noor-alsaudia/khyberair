@@ -6138,7 +6138,7 @@ function buildPackageDesignerScreen(){
               '<button class="dz-print-tab" id="dz-style-promo" onclick="setSheetStyle(\'promo\')">🔥 Promo</button>'+
               '<button class="dz-print-tab" id="dz-style-elegant" onclick="setSheetStyle(\'elegant\')">✨ Elegant</button>'+
               '<button class="dz-print-tab" id="dz-style-royal" onclick="setSheetStyle(\'royal\')">👑 Royal</button>'+
-              '<button class="dz-print-tab" id="dz-style-trio" onclick="setSheetStyle(\'trio\')">🏨 3 Hotels</button>'+
+              '<button class="dz-print-tab" id="dz-style-trio" onclick="setSheetStyle(\'trio\')">🏨 3–5 Hotels</button>'+
               '<button class="dz-print-tab" id="dz-style-group" onclick="setSheetStyle(\'group\')">🤝 Partner Group</button>'+
             '</div>'+
             '<div style="display:flex;gap:0;border:1.5px solid var(--border2);border-radius:8px;overflow:hidden;background:white">'+
@@ -12862,7 +12862,7 @@ window.dzShowWorking=function(mkHotel, mdHotel, roomKey){
    ═══════════════════════════════════════════════════════════════════ */
 (function(){
 'use strict';
-var BUILD='v149-update';
+var BUILD='v150-update';
 window.AS_BUILD=BUILD;
 try{ console.log('%cAl Saudia build '+BUILD+' loaded','background:#1F5A3E;color:#fff;padding:3px 9px;border-radius:4px;font-weight:700'); }catch(e){}
 
@@ -15188,10 +15188,11 @@ if (typeof window.__onFirebaseReady === 'function') window.__onFirebaseReady();
    office or agent calculators, and nothing is written back to the vouchers. */
 (function(){
   var KEY='dz_trio_v2', TYPES=['sharing','quad','triple','double'];
-  function load(){ try{ var j=JSON.parse(localStorage.getItem(KEY)||'{}'); if(!Array.isArray(j.v)) j.v=['','','']; return j; }catch(e){ return {v:['','','']}; } }
+  function NC(){ try{ return (typeof window.dzColsN==='function')?window.dzColsN():3; }catch(e){ return 3; } }
+  function load(){ try{ var j=JSON.parse(localStorage.getItem(KEY)||'{}'); if(!Array.isArray(j.v)) j.v=['','','','','']; return j; }catch(e){ return {v:['','','','','']}; } }
   var T=load(), VKEYS=['v','date','ret','n1','n2','n3'];
   /* a voucher, its dates and its nights belong to one sitting only: every time the app opens, the sheet starts on the hotel list of step 3 */
-  function forget(){ T.v=['','','']; T.date=''; T.ret=''; T.n1=''; T.n2=''; T.n3=''; }
+  function forget(){ T.v=['','','','','']; T.date=''; T.ret=''; T.n1=''; T.n2=''; T.n3=''; }
   forget();
   function save(){ try{ var keep={}; Object.keys(T).forEach(function(k){ if(VKEYS.indexOf(k)<0) keep[k]=T[k]; }); localStorage.setItem(KEY,JSON.stringify(keep)); }catch(e){} }
   try{ save(); }catch(e){}
@@ -15209,7 +15210,7 @@ if (typeof window.__onFirebaseReady === 'function') window.__onFirebaseReady();
   function admin(){ var u=window.currentUser; return !(u&&u.role&&u.role!=='admin'); }
   function vouchers(){ var P=window.PROMO; if(!P) return []; return (window.ALLOTS||[]).filter(function(a){ var pax=parseInt(a.pax)||0, sold=0; try{ sold=allotSold(a.id); }catch(e){} return P.inPromo(a)&&!(pax>0&&sold>=pax); }); }
   function byId(id){ return (window.ALLOTS||[]).filter(function(a){ return String(a.id)===String(id); })[0]||null; }
-  function chosen(){ return T.v.map(byId).filter(Boolean); }
+  function chosen(){ return T.v.slice(0,NC()).map(byId).filter(Boolean); }
   /* everything typed in the box. Ticket, PKR rate and rounding are the step 1 and 2 fields themselves (one value, shown in both places),
      so the sheet's "Return air ticket" line always agrees with the price. Visa starts from the promo sheet. */
   function money(){ var P=window.PROMO.sheet(), X=window.EXTRAS||{}, cap=function(x,max){ x=num(x); return Math.max(0,Math.min(num(max),x)); };
@@ -15269,7 +15270,7 @@ if (typeof window.__onFirebaseReady === 'function') window.__onFirebaseReady();
   function build(el){
     function box(k,label,extra){ return '<div><label>'+label+'</label><input '+(extra||'type="number" min="0"')+' data-k="'+k+'"></div>'; }
     el.innerHTML='<div class="tp-hd"><div><b>🏨 Promo vouchers on this sheet</b><small data-t="hint"></small></div></div>'+
-      '<div class="tp-g">'+[0,1,2].map(function(i){ return '<div><label>Option '+(i+1)+'</label><select data-k="v'+i+'"></select></div>'; }).join('')+'</div>'+
+      '<div class="tp-g">'+[0,1,2,3,4].map(function(i){ return '<div><label>Option '+(i+1)+'</label><select data-k="v'+i+'"></select></div>'; }).join('')+'</div>'+
       '<div class="tp-n">'+box('date','Going date','type="date"')+box('ret','Return date','type="date"')+box('n1','Makkah nights')+box('n2','Madinah nights')+box('n3','Makkah again')+'</div>'+
       '<div class="tp-q"><b data-t="total"></b> Quick plans: <button type="button" class="btn btn-sm" data-plan="4,5,6">15 nights · 4 + 5 + 6</button><button type="button" class="btn btn-sm" data-plan="4,5,11">20 nights · 4 + 5 + 11</button><button type="button" class="btn btn-sm" data-plan="voucher">As written on voucher 1</button></div>'+
       '<div class="tp-s">What the customer gets</div>'+
@@ -15299,8 +15300,9 @@ if (typeof window.__onFirebaseReady === 'function') window.__onFirebaseReady();
     function text(t,v){ var n=q('[data-t="'+t+'"]'); if(n&&n.textContent!==String(v)) n.textContent=v; }
     function put(k,v){ var i=q('[data-k="'+k+'"]'); if(!i||i===act||(i._twin&&i._twin===act)) return; v=(v==null?'':String(v)); if(i.value!==v) i.value=v; if(i._twin&&typeof _tdSync==='function') _tdSync(i); }
     var optHtml='<option value="">— not used —</option>'+Lv.map(function(a){ return '<option value="'+E(a.id)+'">'+E((a.ref||'')+' · '+(a.mkHotel||'—')+' + '+(a.mdHotel||'—')+' · '+(a.days||'?')+' days')+'</option>'; }).join('');
-    [0,1,2].forEach(function(i){ var sl=q('[data-k="v'+i+'"]'); if(!sl) return; if(sl.__html!==optHtml&&sl!==act){ sl.innerHTML=optHtml; sl.__html=optHtml; } var want=byId(T.v[i])?String(T.v[i]):''; if(sl!==act&&sl.value!==want) sl.value=want; });
-    text('hint',Lv.length?'Choose up to 3 vouchers for this sheet, or leave all three empty to use the hotel list of step 3. A voucher is not remembered: every time the app opens, the sheet starts on step 3.':'No promo vouchers are open right now (check the promo period in Promo hotels).');
+    var nc=NC(), tg=q('.tp-g'); if(tg) tg.style.gridTemplateColumns='repeat('+nc+',1fr)';
+    [0,1,2,3,4].forEach(function(i){ var sl=q('[data-k="v'+i+'"]'); if(!sl) return; if(sl.parentNode) sl.parentNode.style.display=(i<nc)?'':'none'; if(sl.__html!==optHtml&&sl!==act){ sl.innerHTML=optHtml; sl.__html=optHtml; } var want=byId(T.v[i])?String(T.v[i]):''; if(sl!==act&&sl.value!==want) sl.value=want; });
+    text('hint',Lv.length?'Choose up to '+nc+' vouchers for this sheet, or leave them all empty to use the hotel list of step 3. A voucher is not remembered: every time the app opens, the sheet starts on step 3.':'No promo vouchers are open right now (check the promo period in Promo hotels).');
     put('date',L.date); put('ret',L.ret); put('n1',L.n1); put('n2',L.n2); put('n3',L.n3); text('total',L.total+' nights.');
     put('so',has(T.so)?T.so:''); put('ro',has(T.ro)?T.ro:''); put('pct',has(T.pct)?T.pct:''); put('ticket',M.ticket||''); put('profit',has(T.profit)?T.profit:''); put('pkr',M.pkr); put('visa',M.visa); put('round',M.round);
     text('oso',M.own.so); text('oro',M.own.ro); text('opct',M.own.pct);
@@ -19763,7 +19765,8 @@ body.ro-user #ro-chip{display:block}
   /* ============ 3 HOTELS: one flight plan, one to three packages side by side ============ */
   window.dzColumnSheet=function(x){
     var fn=x.fn, P=null; try{ P=(typeof window.dzTrioRows==='function')?window.dzTrioRows():null; }catch(err){ P=null; }
-    var rows=P?P.rows:x.rowData.slice(0,3), n=rows.length;
+    var NC=3; try{ NC=(typeof window.dzColsN==='function')?window.dzColsN():3; }catch(err){ NC=3; }
+    var rows=P?P.rows.slice(0,NC):x.rowData.slice(0,NC), n=rows.length;
     var legs=P?[{city:'MAKKAH',n:P.L.n1},{city:'MADINAH',n:P.L.n2},{city:'MAKKAH',n:P.L.n3}].filter(function(l){ return l.n>0; }):legsOf(x);
     var days=P?P.total:x.days;
     var fl=[{o:up(x.fOut),r:up(x.fRet)}].concat((typeof dzFlxList==='function')?dzFlxList():[]).filter(function(f){ return f.o||f.r; });
@@ -19780,8 +19783,8 @@ body.ro-user #ro-chip{display:block}
       return '<div class="k5-pk"><div class="h3">'+(n>1?'PACKAGE '+(k+1):'PACKAGE')+'</div><div class="k5-rts">'+r.rates.map(function(z){ return rateBox(z,fn,z.label,'PKR','NOT AVAILABLE'); }).join('')+'</div>'+
         '<div class="k5-ht'+((mk&&md)?'':' solo')+'">'+hotelBox(mk,true,nightsTxt(rl,'MAKKAH',false),false)+hotelBox(md,false,nightsTxt(rl,'MADINAH',false),false)+'</div>'+(r.strip||'')+'</div>'; }).join('');
     var inc=inclItems().map(function(t){ return '<span>'+e(sentence(t))+'</span>'; }).join('');
-    var note=(!P&&x.rowData.length>3?'<div class="t3-note">This design shows 3 hotels. It uses the first 3 rows of your hotel list; the other '+(x.rowData.length-3)+' are left out.</div>':'')+
-      (!P&&x.rowData.length<1?'<div class="t3-note">Add up to 3 hotel rows in step 3, or choose promo vouchers above.</div>':'');
+    var note=(!P&&x.rowData.length>NC?'<div class="t3-note">This sheet shows '+NC+' packages. It uses the first '+NC+' rows of your hotel list; '+((x.rowData.length-NC)===1?'the other 1 is':'the other '+(x.rowData.length-NC)+' are')+' left out.</div>':'')+
+      (!P&&x.rowData.length<1?'<div class="t3-note">Add up to '+NC+' hotel rows in step 3, or choose promo vouchers above.</div>':'');
     if(P){ var refs=(P.work||[]).map(function(w){ return w.ref; }).filter(Boolean);
       note='<div class="t3-note t3-vnote"><span>\u26a0 This sheet is made from promo voucher'+(refs.length>1?'s':'')+(refs.length?' <b>'+e(refs.join(', '))+'</b>':'')+'. The hotels of step 3 and the nights of step 2 are <b>not</b> used.</span>'+
         '<button type="button" onclick="dzTrioClear()">Use the hotels of step 3</button></div>'; }
@@ -19790,7 +19793,7 @@ body.ro-user #ro-chip{display:block}
         '<div class="k5-side"><span class="k5-chip">SPECIAL OFFER</span><small>PUBLISHED DATE</small><b>'+pubDate()+'</b></div></div>'+
       '<div class="k5-mid">'+from+flight+'</div>'+table+
       ((x.clientBanner||x.clientSummary)?'<div class="k5-office">'+x.clientBanner+x.clientSummary+'</div>':'')+
-      (n?'<div class="k5-cols '+(n===1?'one':n===2?'n2':'n3')+'" style="grid-template-columns:repeat('+n+',1fr)">'+cols+'</div>':'<div class="k5-empty">No hotel chosen yet</div>')+
+      (n?'<div class="k5-cols '+(n===1?'one':n===2?'n2':n===3?'n3':n===4?'n4':'n5')+'" style="grid-template-columns:repeat('+n+',1fr)">'+cols+'</div>':'<div class="k5-empty">No hotel chosen yet</div>')+
       (inc?'<div class="k5-inc">'+inc+'</div>':'')+
       '<div class="k5-iss">'+issued(false)+'</div><div class="k5-strip">'+STRIP+'</div></div>';
   };
@@ -19884,6 +19887,73 @@ body.ro-user #ro-chip{display:block}
   };
 })();
 </script>
+<style id="v150-cols">
+/* v150: the "3 Hotels" sheet can carry 4 or 5 packages. The 1, 2 and 3 package layouts are not touched. */
+.k5-cols.n4{gap:14px}
+.k5-cols.n4 .k5-pk>.h3{font-size:26px;letter-spacing:2px}
+.k5-cols.n4 .k5-rt{margin:9px 10px 0}
+.k5-cols.n4 .k5-rt small{font-size:13px;letter-spacing:2.5px}
+.k5-cols.n4 .k5-rt div{gap:6px}
+.k5-cols.n4 .k5-rt b{font-size:45px}
+.k5-cols.n4 .k5-rt i{font-size:14px}
+.k5 .k5-cols.n4 .k5-rt.na b{font-size:18px;letter-spacing:1.5px;line-height:48px}
+.k5-cols.n4 .k5-ht,.k5-cols.n5 .k5-ht{grid-template-columns:1fr;grid-auto-rows:1fr}
+.k5-cols.n4 .k5-ht.solo,.k5-cols.n5 .k5-ht.solo{grid-auto-rows:auto}
+.k5-cols.n4 .k5-ht{margin:14px 10px 0;gap:12px}
+.k5-cols.n4 .k5-ht b{font-size:19px}
+.k5-cols.n4 .k5-ht span{font-size:13px}
+.k5-cols.n4 .k5-ht em{font-size:12.5px}
+.k5-cols.n4 .k5-ht>div+div,.k5-cols.n5 .k5-ht>div+div{border-top:1px solid rgba(201,162,79,.45);padding-top:10px}
+.k5-cols.n5{gap:11px}
+.k5-cols.n5 .k5-pk{border-radius:18px;padding-bottom:14px}
+.k5-cols.n5 .k5-pk>.h3{font-size:23px;letter-spacing:1.6px;padding:10px 0 7px;border-radius:17px 17px 0 0}
+.k5-cols.n5 .k5-rt{margin:8px 8px 0;border-radius:10px}
+.k5-cols.n5 .k5-rt small{font-size:12px;letter-spacing:2px}
+.k5-cols.n5 .k5-rt div{gap:5px;padding:6px 0 5px}
+.k5-cols.n5 .k5-rt b{font-size:38px;letter-spacing:.6px}
+.k5-cols.n5 .k5-rt i{font-size:12px;letter-spacing:.6px}
+.k5 .k5-cols.n5 .k5-rt.na b{font-size:15px;letter-spacing:1px;line-height:40px}
+.k5-cols.n5 .k5-ht{margin:12px 8px 0;gap:10px}
+.k5-cols.n5 .k5-ht small{font-size:11px;letter-spacing:1.6px}
+.k5-cols.n5 .k5-ht small svg{width:16px;height:16px}
+.k5-cols.n5 .k5-ht b{font-size:17px}
+.k5-cols.n5 .k5-ht span{font-size:12px}
+.k5-cols.n5 .k5-ht em{font-size:11.5px}
+.k5-cols.n4 .k5-pk .pkg-client-strip,.k5-cols.n5 .k5-pk .pkg-client-strip{margin:10px 8px 0;flex-wrap:wrap}
+/* the chooser above the sheet (screen only, never on the downloaded sheet) */
+#dz-cols-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 10px;padding:9px 12px;border-radius:10px;background:#FBF7EC;border:1px solid #E6DCC3;color:#10231C;font-size:13px}
+#dz-cols-bar b{font-weight:800}
+#dz-cols-bar .cb{display:inline-flex;border:1.5px solid #0B3B2C;border-radius:8px;overflow:hidden}
+#dz-cols-bar .cb button{border:0;background:#fff;color:#0B3B2C;font-weight:800;font-size:14px;padding:6px 16px;cursor:pointer;font-family:inherit}
+#dz-cols-bar .cb button+button{border-left:1.5px solid #0B3B2C}
+#dz-cols-bar .cb button.on{background:#0B3B2C;color:#EBD08C}
+#dz-cols-bar small{color:#5C6E64;font-weight:600}
+</style>
+<script id="v150-cols-js">
+/* v150: how many packages the "3 Hotels" sheet shows: 3 (as before), 4 or 5. Drawing only: no price is worked out here. */
+(function(){
+  var KEY='dz_cols_n';
+  function get(){ var n=3; try{ n=parseInt(localStorage.getItem(KEY),10); }catch(e){} return (n===4||n===5)?n:3; }
+  window.dzColsN=get;
+  window.dzColsSet=function(n){ n=parseInt(n,10); if(n!==4&&n!==5) n=3; try{ localStorage.setItem(KEY,String(n)); }catch(e){} if(typeof renderDesignerPreview==='function') renderDesignerPreview(); };
+  function bar(){
+    var mount=document.getElementById('dz-sheet-mount'); if(!mount) return;
+    var el=document.getElementById('dz-cols-bar'), on=(typeof DESIGNER_SHEET_STYLE!=='undefined'&&DESIGNER_SHEET_STYLE==='trio');
+    if(!on){ if(el) el.style.display='none'; return; }
+    if(!el){ el=document.createElement('div'); el.id='dz-cols-bar';
+      el.innerHTML='<b>Packages on this sheet</b><span class="cb">'+[3,4,5].map(function(n){ return '<button type="button" data-n="'+n+'">'+n+'</button>'; }).join('')+'</span><small data-t="h"></small>';
+      el.addEventListener('click',function(ev){ var bt=ev.target&&ev.target.closest&&ev.target.closest('[data-n]'); if(bt) window.dzColsSet(bt.getAttribute('data-n')); });
+      var before=document.getElementById('dz-trio-panel')||mount; before.parentNode.insertBefore(el,before); }
+    el.style.display='';
+    var n=get(), bs=el.querySelectorAll('[data-n]'), i;
+    for(i=0;i<bs.length;i++){ if(String(n)===bs[i].getAttribute('data-n')) bs[i].classList.add('on'); else bs[i].classList.remove('on'); }
+    var h=el.querySelector('[data-t="h"]'), t='The sheet uses the first '+n+' rows of your hotel list (step 3).'; if(h&&h.textContent!==t) h.textContent=t;
+  }
+  var o=window.renderDesignerPreview;
+  if(typeof o==='function'&&!o.__cols150){ var w=function(){ var r=o.apply(this,arguments); try{ bar(); }catch(e){} return r; }; w.__cols150=1; if(o.__trioPromo) w.__trioPromo=1; window.renderDesignerPreview=w; }
+})();
+</script>
+
 
 <style id="v148-css">
 /* v149: one switch and one kind of agent row for both office windows */
