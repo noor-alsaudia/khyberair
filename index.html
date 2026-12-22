@@ -4440,9 +4440,11 @@ function filterByFlightDate(dateIso){
   nav('records', null);
   setTimeout(function(){
     // Clear any other filters and apply flight date filter
-    RF.grp = '';
+    RF.grp = ''; RF.search = ''; RF.visa = ''; RF.acc = ''; RF.cus = ''; RF.sup = '';
     RF.flightDate = dateIso;
-    var sel = $('f-grp'); if(sel) sel.value = '';
+    ['f-grp','f-sup','f-cus','rec-search'].forEach(function(i){ var e = $(i); if(e) e.value = ''; });
+    var tsel = document.querySelectorAll('#s-records .toolbar select');
+    if(tsel[0]) tsel[0].value = ''; if(tsel[1]) tsel[1].value = '';
     
     var card = document.querySelector('#s-records .card');
     if(card){
@@ -12864,7 +12866,7 @@ window.dzShowWorking=function(mkHotel, mdHotel, roomKey){
    ═══════════════════════════════════════════════════════════════════ */
 (function(){
 'use strict';
-var BUILD='v153-update';
+var BUILD='v154-update';
 window.AS_BUILD=BUILD;
 try{ console.log('%cAl Saudia build '+BUILD+' loaded','background:#1F5A3E;color:#fff;padding:3px 9px;border-radius:4px;font-weight:700'); }catch(e){}
 
@@ -19974,15 +19976,15 @@ body.ro-user #ro-chip{display:block}
 
 <style id="v148-css">
 /* v149: one switch and one kind of agent row for both office windows */
-.sw,#of-box .agl label.sw{position:relative;display:inline-flex;align-items:center;gap:9px;cursor:pointer;margin:0;font-weight:800;font-size:13px;color:#6b7a74;user-select:none}
-.sw input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
-.sw .sw-k{display:block;width:46px;height:26px;border-radius:999px;background:#C4CEC9;position:relative!important;top:auto!important;left:auto!important;right:auto!important;transform:none!important;transition:background .15s;flex:none;font-size:0}
-.sw .sw-k:after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.28);transition:transform .15s}
-.sw input:checked+.sw-k{background:#17693F}
-.sw input:checked+.sw-k:after{transform:translateX(20px)}
-.sw input:focus-visible+.sw-k{outline:2px solid #C9A043;outline-offset:2px}
-.sw b{min-width:24px;font-weight:800}
-.sw input:checked~b{color:#17693F}
+label.sw,#of-box .agl label.sw{position:relative;display:inline-flex;align-items:center;gap:9px;cursor:pointer;margin:0;font-weight:800;font-size:13px;color:#6b7a74;user-select:none}
+label.sw input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+label.sw .sw-k{display:block;width:46px;height:26px;border-radius:999px;background:#C4CEC9;position:relative!important;top:auto!important;left:auto!important;right:auto!important;transform:none!important;transition:background .15s;flex:none;font-size:0}
+label.sw .sw-k:after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.28);transition:transform .15s}
+label.sw input:checked+.sw-k{background:#17693F}
+label.sw input:checked+.sw-k:after{transform:translateX(20px)}
+label.sw input:focus-visible+.sw-k{outline:2px solid #C9A043;outline-offset:2px}
+label.sw b{min-width:24px;font-weight:800}
+label.sw input:checked~b{color:#17693F}
 .agl{border:1px solid #DCE6E2;border-radius:12px;overflow:hidden;background:#fff}
 .agl-row{display:grid;grid-template-columns:100px minmax(150px,240px) minmax(0,1fr);gap:6px 14px;align-items:center;padding:9px 14px;border-top:1px solid #EEF2F0;min-height:46px;box-sizing:border-box}
 .agl-row:first-child{border-top:0}
