@@ -6143,7 +6143,7 @@ function buildPackageDesignerScreen(){
               '<button class="dz-print-tab dz-print-active" id="dz-style-normal" onclick="setSheetStyle(\'normal\')">📄 Normal</button>'+
               '<button class="dz-print-tab" id="dz-style-promo" onclick="setSheetStyle(\'promo\')">🔥 Promo</button>'+
               '<button class="dz-print-tab" id="dz-style-elegant" onclick="setSheetStyle(\'elegant\')">✨ Elegant</button>'+
-              '<button class="dz-print-tab" id="dz-style-royal" onclick="setSheetStyle(\'royal\')">👑 Royal</button>'+
+              '<button class="dz-print-tab" id="dz-style-royal" onclick="setSheetStyle(\'royal\')">🌙 Ramadan</button>'+
               '<button class="dz-print-tab" id="dz-style-trio" onclick="setSheetStyle(\'trio\')">🏨 3–5 Hotels</button>'+
               '<button class="dz-print-tab" id="dz-style-group" onclick="setSheetStyle(\'group\')">🤝 Partner Group</button>'+
             '</div>'+
@@ -7448,6 +7448,13 @@ function renderDesignerPreview(){
     return;
   }
 
+  if(DESIGNER_SHEET_STYLE === 'royal' && typeof window.dzRamadanSheet==='function'){
+    /* v157: the Ramadan sheet stands in the place of Royal */
+    try{ var rzHtml = window.dzRamadanSheet({ rowData:rowData, nMk:nMk, nMd:nMd, dep:dep, ret:ret, days:days, fOut:fOut, fRet:fRet, flx:dzFlxList(), legs:dzStayLegs(),
+      bagDep:bagDep, bagRet:bagRet, airlineName:airlineName, aLogo:aLogo, fromCity:fromCity, styleVars:styleVars, clientBanner:clientBanner, clientSummary:clientSummary,
+      fn:fn, isClient:isClient, incl:dzInclHtml(), issued:dzContactBand(), hasTicket:(parseFloat(v('dz-ticket'))||0)>0 });
+      if(rzHtml){ $('dz-sheet-mount').innerHTML = rzHtml; return; } }catch(rzErr){ try{ console.warn('Ramadan sheet:', rzErr && rzErr.message); }catch(_e){} }
+  }
   if(DESIGNER_SHEET_STYLE === 'royal'){
     // v53d ROYAL: full night photo, gold double frame, gold-on-dark cards
     $('dz-sheet-mount').innerHTML =
@@ -7580,7 +7587,7 @@ function exportDesignerPNG(){
     var a = document.createElement('a');
     var airline = (v('dz-airline')||'Umrah').replace(/[^\w]/g,'_');
     var mode = DESIGNER_PRINT_MODE === 'client' ? 'CLIENT' : 'CUSTOMER';
-    a.download = 'UmrahPkg_'+mode+(DESIGNER_SHEET_STYLE!=='normal'?'_'+DESIGNER_SHEET_STYLE.toUpperCase():'')+'_'+airline+'_'+new Date().toISOString().slice(0,10)+'.png';
+    a.download = 'UmrahPkg_'+mode+(DESIGNER_SHEET_STYLE!=='normal'?'_'+(DESIGNER_SHEET_STYLE==='royal'?'RAMADAN':DESIGNER_SHEET_STYLE.toUpperCase()):'')+'_'+airline+'_'+new Date().toISOString().slice(0,10)+'.png';
     a.href = canvas.toDataURL('image/png');
     a.click();
     toast('PNG downloaded ✓');
@@ -7601,7 +7608,7 @@ function exportDesignerPDF(){
     pdf.addImage(imgData,'JPEG',(pdfW-imgW)/2,m,imgW,imgH);
     var airline = (v('dz-airline')||'Umrah').replace(/[^\w]/g,'_');
     var mode = DESIGNER_PRINT_MODE === 'client' ? 'CLIENT' : 'CUSTOMER';
-    pdf.save('UmrahPkg_'+mode+(DESIGNER_SHEET_STYLE!=='normal'?'_'+DESIGNER_SHEET_STYLE.toUpperCase():'')+'_'+airline+'_'+new Date().toISOString().slice(0,10)+'.pdf');
+    pdf.save('UmrahPkg_'+mode+(DESIGNER_SHEET_STYLE!=='normal'?'_'+(DESIGNER_SHEET_STYLE==='royal'?'RAMADAN':DESIGNER_SHEET_STYLE.toUpperCase()):'')+'_'+airline+'_'+new Date().toISOString().slice(0,10)+'.pdf');
     toast('PDF downloaded ✓');
   }).catch(function(e){ toast('Error: '+e.message,'err'); });
 }
@@ -12868,7 +12875,7 @@ window.dzShowWorking=function(mkHotel, mdHotel, roomKey){
    ═══════════════════════════════════════════════════════════════════ */
 (function(){
 'use strict';
-var BUILD='v156-update';
+var BUILD='v157-update';
 window.AS_BUILD=BUILD;
 try{ console.log('%cAl Saudia build '+BUILD+' loaded','background:#1F5A3E;color:#fff;padding:3px 9px;border-radius:4px;font-weight:700'); }catch(e){}
 
@@ -20280,6 +20287,192 @@ label.sw input:checked~b{color:#17693F}
     if(k&&k.length===1&&k!==' '){ e.preventDefault(); open(s,k); } else if(k==='ArrowDown'||k==='ArrowUp'||k==='Enter'||k===' '||k==='F4'){ e.preventDefault(); open(s,''); } },true);
   window.addEventListener('resize',function(){ if(pop) place(); });
   window.addEventListener('scroll',function(e){ if(pop&&!(e.target&&pop.contains&&e.target.nodeType===1&&pop.contains(e.target))) place(); },true);
+})();
+</script>
+
+<style id="v157-rz-css">
+/* v157: the Ramadan sheet of the Promo Designer (in the place of Royal). Night green, gold, ivory. Every picture is drawn inside
+   its own SVG and nothing depends on a shadow, so the downloaded picture is the same as the screen. */
+.pkg-sheet.rz-sheet{background:#fff!important;color:#11241D;font-family:'DM Sans','Plus Jakarta Sans',system-ui,sans-serif;font-size:21.16px;line-height:1.35;border:none!important;min-height:0!important;position:relative;overflow:hidden;text-align:left;letter-spacing:0;text-transform:none}
+.pkg-sheet.rz-sheet::before,.pkg-sheet.rz-sheet::after{display:none!important}
+.rz-sheet *{box-sizing:border-box;letter-spacing:0;text-transform:none}
+.rz-sheet svg{display:block;flex:none}
+.rz-sheet .rz-head{position:relative;height:296.22px;overflow:hidden;background:#083A2D;color:#fff}
+.rz-sheet .rz-art{position:absolute;left:0;top:0}
+.rz-sheet .rz-hin{position:relative;padding:33.25px 60.45px 0}
+.rz-sheet .rz-ar{font-family:'Amiri','Noto Naskh Arabic',serif;font-weight:700;font-size:45.34px;line-height:1.1;color:#E9CE8B;display:inline-block;direction:rtl}
+.rz-sheet .rz-h1{font-family:'Marcellus',Georgia,serif;font-weight:400;font-size:52.14px;line-height:1.1;margin:6.05px 0 9.07px;color:#fff}
+.rz-sheet .rz-sub{font-size:21.91px;color:#CFE3DA;font-weight:400}
+.rz-sheet .rz-sub b{color:#fff;font-weight:700}
+.rz-sheet .rz-stamp{display:inline-flex;align-items:center;gap:12.09px;margin-top:18.14px;border:2.27px solid #E9CE8B;color:#E9CE8B;border-radius:45.34px;padding:7.56px 21.16px;font-weight:700;font-size:18.89px;letter-spacing:.6px;text-transform:uppercase;line-height:1.35}
+.rz-sheet .rz-gold{height:7.56px;background:linear-gradient(90deg,#B98F34,#F1DCA2,#B98F34)}
+.rz-sheet .rz-strip{display:grid;grid-template-columns:1.05fr .8fr 1.55fr .6fr;background:#FBF8EF;border-bottom:1.51px solid #EFE7D4}
+.rz-sheet .rz-strip>div{padding:12.09px 24.18px;border-right:1.51px solid #EFE7D4;min-width:0}
+.rz-sheet .rz-strip>div:first-child{padding-left:60.45px}
+.rz-sheet .rz-strip>div:last-child{border-right:0}
+.rz-sheet .rz-strip span{display:block;font-size:16.62px;color:#6D7B73;font-weight:600}
+.rz-sheet .rz-strip b{display:block;font-size:21.16px;font-weight:700;color:#11241D}
+.rz-sheet .rz-strip.rz-wide{grid-template-columns:1fr .72fr 1.4fr .95fr}
+.rz-sheet .rz-strip b.rz-b2{font-size:18.14px;font-weight:600;color:#3C4C44;white-space:nowrap}
+.rz-sheet .rz-sec{padding:19.65px 60.45px 0}
+.rz-sheet .rz-h2{font-family:'Marcellus',Georgia,serif;font-weight:400;font-size:28.72px;line-height:1.3;margin:0 0 12.09px;display:flex;align-items:center;gap:15.11px;color:#11241D}
+.rz-sheet .rz-h2 .rz-ln{flex:1;height:0;border-top:1.51px solid #E6DCC2}
+.rz-sheet .rz-h2 .rz-per{font-family:'DM Sans','Plus Jakarta Sans',sans-serif;font-size:18.14px;color:#6D7B73;font-weight:600}
+.rz-sheet .rz-air{display:inline-flex;align-items:center;gap:12.09px;font-family:'DM Sans','Plus Jakarta Sans',sans-serif;font-size:20.4px;font-weight:700;color:#083A2D;background:#FBF8EF;border:1.51px solid #EFE7D4;border-radius:45.34px;padding:4.53px 21.16px 4.53px 6.05px;line-height:1.3}
+.rz-sheet .rz-air img{width:36.27px;height:36.27px;border-radius:50%;background:#fff;border:1.51px solid #E6DCC2;display:block}
+.rz-sheet .rz-air.rz-nologo{padding-left:21.16px}
+.rz-sheet .rz-air i{font-style:normal;font-weight:500;color:#6D7B73}
+.rz-sheet .rz-legs{display:grid;grid-template-columns:1fr 1fr;gap:21.16px}
+.rz-sheet .rz-legs.rz-one{grid-template-columns:1fr}
+.rz-sheet .rz-leg{border:1.51px solid #E6DCC2;border-radius:24.18px;overflow:hidden;background:#fff}
+.rz-sheet .rz-lt{display:flex;justify-content:space-between;align-items:center;gap:15.11px;background:#083A2D;color:#fff;padding:12.09px 21.16px;font-size:19.65px;font-weight:700;line-height:1.3}
+.rz-sheet .rz-lt span{color:#E9CE8B;font-family:'Inter','Plus Jakarta Sans',sans-serif;font-weight:600;font-size:21.16px;white-space:nowrap}
+.rz-sheet .rz-lb{display:grid;grid-template-columns:auto 1fr auto;gap:15.11px;align-items:center;padding:12.09px 21.16px 13.6px}
+.rz-sheet .rz-lb b{font-family:'Marcellus',Georgia,serif;font-weight:400;font-size:45.34px;line-height:1;color:#062820;display:block}
+.rz-sheet .rz-lb span{display:block;font-size:19.65px;color:#3C4C44;margin-top:6.05px;font-weight:700;white-space:nowrap}
+.rz-sheet .rz-lb .rz-r{text-align:right}
+.rz-sheet .rz-lb svg{width:100%;height:45.34px}
+.rz-sheet .rz-dl{margin-top:13.6px;border:2.27px solid #E6DCC2;border-radius:24.18px;overflow:hidden;background:#fff}
+.rz-sheet .rz-dr{display:grid;grid-template-columns:57.43px minmax(0,1fr) minmax(0,1fr);align-items:center;padding:9.07px 18.14px 10.58px;border-top:1.51px solid #F1EBDB}
+.rz-sheet .rz-dr.rz-solo{grid-template-columns:57.43px minmax(0,1fr)}
+.rz-sheet .rz-dr:first-child{border-top:0}
+.rz-sheet .rz-dr.rz-odd{background:#FBF8EF}
+.rz-sheet .rz-n{display:flex;align-items:center;justify-content:center;width:37.78px;height:37.78px;border-radius:50%;background:#083A2D;color:#E9CE8B;font-weight:700;font-size:19.65px;line-height:1}
+.rz-sheet .rz-dr .rz-lab{display:block;font-size:17.38px;font-weight:700;color:#8A681C;line-height:1.2;white-space:nowrap}
+.rz-sheet .rz-dr .rz-code{display:block;font-family:'Inter','Plus Jakarta Sans',sans-serif;font-weight:800;font-size:25.69px;color:#062820;line-height:1.2;white-space:nowrap}
+.rz-sheet .rz-dr .rz-code.rz-long{font-size:21.91px;white-space:normal}
+.rz-sheet .pkg-client-banner{margin:18.14px 60.45px 0;background:#FBF8EF;border-left:6.05px solid #C0963A;border-radius:0;padding:10.58px 18.14px;font-size:17.38px;font-weight:700;color:#083A2D;display:flex;align-items:center;gap:12.09px}
+.rz-sheet .pkg-client-summary{margin:12.09px 60.45px 0;background:#FBF8EF;border:1.51px solid #E6DCC2;border-radius:18.14px;padding:12.09px 18.14px;font-size:18.14px;color:#11241D;display:grid;grid-template-columns:repeat(4,1fr);gap:15.11px;position:static}
+.rz-sheet .pkg-client-summary small{display:block;font-size:15.11px;color:#6D7B73;font-weight:600}
+.rz-sheet .pkg-client-summary b{font-weight:700;font-size:18.89px;color:#11241D}
+.rz-sheet .rz-cs .pkg-client-strip{margin:0;background:#fff;border:1.51px solid #E6DCC2;border-radius:15.11px;padding:7.56px 15.11px;font-size:16.62px;font-weight:700;color:#083A2D;display:grid;grid-template-columns:repeat(4,1fr);gap:12.09px}
+.rz-sheet .rz-cs .pkg-client-strip small{display:block;font-size:14.36px;color:#6D7B73;font-weight:600}
+.rz-sheet .rz-box{background:#FBF8EF;border:1.51px solid #E6DCC2;border-radius:24.18px;padding:6.05px 12.09px 9.07px}
+.rz-sheet .rz-tr{display:grid;align-items:center;border-top:1.51px solid #F1EBDB}
+.rz-sheet .rz-tr.rz-th{border-top:0;border-bottom:1.51px solid #E6DCC2;align-items:end}
+.rz-sheet .rz-tr.rz-th+.rz-tr{border-top:0}
+.rz-sheet .rz-th>div{font-size:17.38px;color:#6D7B73;font-weight:700;padding:7.56px 12.09px 9.07px;white-space:nowrap}
+.rz-sheet .rz-th .rz-pc{text-align:center;padding-left:4.53px;padding-right:4.53px}
+.rz-sheet .rz-hi{display:inline-flex;align-items:center;gap:10.58px;color:#083A2D;font-size:18.89px;font-weight:700}
+.rz-sheet .rz-ic{display:block;width:33.25px;height:33.25px;border-radius:9.07px;overflow:hidden;flex:none}
+.rz-sheet .rz-no{position:relative;width:39.29px;height:39.29px;margin:0 0 0 12.09px}
+.rz-sheet .rz-no svg{position:absolute;left:0;top:0}
+.rz-sheet .rz-no span{position:absolute;left:0;top:0;width:39.29px;height:39.29px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18.14px;color:#083A2D;line-height:1}
+.rz-sheet .rz-h{padding:7.56px 12.09px;min-width:0}
+.rz-sheet .rz-nm{font-family:'Marcellus',Georgia,serif;font-size:23.43px;color:#062820;line-height:1.15;font-weight:400}
+.rz-sheet .rz-sm{font-size:17.38px;color:#6D7B73;line-height:1.25;font-weight:400}
+.rz-sheet .rz-p{padding:7.56px 4.53px}
+.rz-sheet .rz-p b{display:block;text-align:center;font-family:'Inter','Plus Jakarta Sans',sans-serif;font-size:21.16px;font-weight:800;color:#11241D;white-space:nowrap;background:#fff;border:1.51px solid #E6DCC2;border-radius:15.11px;padding:9.07px 0;line-height:1.35}
+.rz-sheet .rz-p.rz-sh b{background:#083A2D;border-color:#083A2D;color:#fff;font-size:21.91px}
+.rz-sheet .rz-p.rz-na b{background:#F4EFE0;border-color:#EFE7D4;color:#6D7B73;font-family:'DM Sans','Plus Jakarta Sans',sans-serif;font-size:15.87px;font-weight:700;padding:12.09px 0}
+.rz-sheet .rz-cs{grid-column:1/-1;padding:0 12.09px 9.07px 63.48px}
+.rz-sheet .rz-none{padding:27.2px 18.14px;text-align:center;color:#6D7B73;font-size:19.65px}
+.rz-sheet .rz-end{display:flex;align-items:flex-start;gap:12.09px;margin-top:15.11px}
+.rz-sheet .rz-end .rz-lbl{font-family:'Marcellus',Georgia,serif;font-size:24.18px;color:#11241D;white-space:nowrap;line-height:1.6;margin-right:3.02px}
+.rz-sheet .rz-incl{display:flex;gap:9.07px;flex-wrap:wrap}
+.rz-sheet .rz-incl span{display:flex;align-items:center;gap:9.07px;background:#EEF7F2;color:#0C4D3B;border-radius:45.34px;padding:7.56px 15.11px;font-size:17.38px;font-weight:700;white-space:nowrap;line-height:1.35}
+.rz-sheet .rz-foot{margin-top:19.65px;padding:16.62px 60.45px 18.14px;background:#FBF8EF;border-top:1.51px solid #EFE7D4;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:30.23px;align-items:center}
+.rz-sheet .rz-foot .rz-ft{font-size:18.14px;color:#5A6860;line-height:1.55}
+.rz-sheet .rz-foot .rz-ft b{color:#3C4C44;font-weight:700}
+.rz-sheet .rz-dua{font-family:'Cormorant Garamond','Marcellus',Georgia,serif;font-style:italic;font-weight:500;font-size:39.29px;color:#8A681C;white-space:nowrap;line-height:1.2}
+</style>
+<script id="v157-rz-js">
+/* v157: the Ramadan sheet of the Promo Designer. It only arranges what the designer has already worked out (rows, prices,
+   flight lines, nights, baggage, the "includes" list); it counts nothing itself. */
+(function(){
+  var K=1200/794, ART="<svg class=\"rz-art\" width=\"1200.0\" height=\"296.2\" viewBox=\"0 0 794 196\" aria-hidden=\"true\"><defs><radialGradient id=\"rz-bg\" gradientUnits=\"userSpaceOnUse\" cx=\"675\" cy=\"0\" r=\"700\" gradientTransform=\"translate(675 0) scale(1 .371) translate(-675 0)\"><stop offset=\"0\" stop-color=\"#12664E\"/><stop offset=\".45\" stop-color=\"#0A4233\"/><stop offset=\"1\" stop-color=\"#062820\"/></radialGradient><pattern id=\"rz-lat\" width=\"58\" height=\"58\" patternUnits=\"userSpaceOnUse\"><g fill=\"none\" stroke=\"#E9CE8B\" stroke-width=\".73\" opacity=\".15\" transform=\"scale(.90625)\"><rect x=\"20\" y=\"20\" width=\"24\" height=\"24\"/><rect x=\"20\" y=\"20\" width=\"24\" height=\"24\" transform=\"rotate(45 32 32)\"/><path d=\"M0 32h15M49 32h15M32 0v15M32 49v15M0 0l9 9M64 0l-9 9M0 64l9-9M64 64l-9-9\"/></g></pattern><linearGradient id=\"rz-gold\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#F6E7AE\"/><stop offset=\".55\" stop-color=\"#D8B45F\"/><stop offset=\"1\" stop-color=\"#9A7424\"/></linearGradient><linearGradient id=\"rz-wall\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#FFFDF6\"/><stop offset=\"1\" stop-color=\"#EFE6CF\"/></linearGradient><radialGradient id=\"rz-halo\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"0\" stop-color=\"#F6E7AE\" stop-opacity=\".20\"/><stop offset=\"1\" stop-color=\"#F6E7AE\" stop-opacity=\"0\"/></radialGradient><linearGradient id=\"gold\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#F6E7AE\"/><stop offset=\".5\" stop-color=\"#D8B45F\"/><stop offset=\"1\" stop-color=\"#9A7424\"/></linearGradient><linearGradient id=\"glass\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#FFE9A0\"/><stop offset=\"1\" stop-color=\"#E9A93A\"/></linearGradient><radialGradient id=\"glow\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"0\" stop-color=\"#FFE08A\" stop-opacity=\".40\"/><stop offset=\"1\" stop-color=\"#FFE08A\" stop-opacity=\"0\"/></radialGradient></defs><rect width=\"794\" height=\"196\" fill=\"url(#rz-bg)\"/><rect width=\"794\" height=\"196\" fill=\"url(#rz-lat)\"/><circle cx=\"589.2\" cy=\"74.1\" r=\"1.4\" fill=\"#FFF3C4\" opacity=\"0.60\"/><circle cx=\"731.0\" cy=\"30.4\" r=\"1.4\" fill=\"#FFF3C4\" opacity=\"0.70\"/><circle cx=\"709.1\" cy=\"19.1\" r=\"1.1\" fill=\"#FFF3C4\" opacity=\"0.43\"/><circle cx=\"619.6\" cy=\"113.1\" r=\"0.7\" fill=\"#FFF3C4\" opacity=\"0.68\"/><circle cx=\"569.4\" cy=\"61.5\" r=\"0.9\" fill=\"#FFF3C4\" opacity=\"0.69\"/><circle cx=\"722.8\" cy=\"15.5\" r=\"0.7\" fill=\"#FFF3C4\" opacity=\"0.45\"/><circle cx=\"515.2\" cy=\"11.5\" r=\"1.4\" fill=\"#FFF3C4\" opacity=\"0.53\"/><circle cx=\"638.0\" cy=\"31.0\" r=\"0.9\" fill=\"#FFF3C4\" opacity=\"0.70\"/><circle cx=\"605.9\" cy=\"86.2\" r=\"1.4\" fill=\"#FFF3C4\" opacity=\"0.71\"/><circle cx=\"573.2\" cy=\"73.0\" r=\"0.7\" fill=\"#FFF3C4\" opacity=\"0.74\"/><circle cx=\"541.0\" cy=\"35.1\" r=\"1.1\" fill=\"#FFF3C4\" opacity=\"0.37\"/><circle cx=\"628.2\" cy=\"20.7\" r=\"0.7\" fill=\"#FFF3C4\" opacity=\"0.82\"/><circle cx=\"566.1\" cy=\"121.0\" r=\"0.7\" fill=\"#FFF3C4\" opacity=\"0.47\"/><circle cx=\"756.3\" cy=\"14.2\" r=\"1.4\" fill=\"#FFF3C4\" opacity=\"0.89\"/><circle cx=\"569.9\" cy=\"16.6\" r=\"0.9\" fill=\"#FFF3C4\" opacity=\"0.78\"/><circle cx=\"525.0\" cy=\"18.3\" r=\"1.1\" fill=\"#FFF3C4\" opacity=\"0.36\"/><circle cx=\"574.3\" cy=\"116.9\" r=\"0.9\" fill=\"#FFF3C4\" opacity=\"0.49\"/><circle cx=\"465.6\" cy=\"15.1\" r=\"1.4\" fill=\"#FFF3C4\" opacity=\"0.45\"/><circle cx=\"626.9\" cy=\"60.8\" r=\"0.9\" fill=\"#FFF3C4\" opacity=\"0.89\"/><circle cx=\"700.9\" cy=\"57.5\" r=\"1.4\" fill=\"#FFF3C4\" opacity=\"0.41\"/><circle cx=\"578.1\" cy=\"33.1\" r=\"1.1\" fill=\"#FFF3C4\" opacity=\"0.83\"/><circle cx=\"773.1\" cy=\"77.9\" r=\"0.7\" fill=\"#FFF3C4\" opacity=\"0.47\"/><circle cx=\"568.8\" cy=\"108.8\" r=\"0.7\" fill=\"#FFF3C4\" opacity=\"0.37\"/><circle cx=\"481.5\" cy=\"60.1\" r=\"0.7\" fill=\"#FFF3C4\" opacity=\"0.77\"/><circle cx=\"545.8\" cy=\"43.0\" r=\"0.7\" fill=\"#FFF3C4\" opacity=\"0.39\"/><circle cx=\"503.5\" cy=\"83.1\" r=\"0.7\" fill=\"#FFF3C4\" opacity=\"0.68\"/><circle cx=\"560.8\" cy=\"61.5\" r=\"1.4\" fill=\"#FFF3C4\" opacity=\"0.81\"/><circle cx=\"477.8\" cy=\"53.6\" r=\"0.9\" fill=\"#FFF3C4\" opacity=\"0.52\"/><circle cx=\"510.4\" cy=\"80.0\" r=\"0.9\" fill=\"#FFF3C4\" opacity=\"0.44\"/><circle cx=\"651.4\" cy=\"73.4\" r=\"1.4\" fill=\"#FFF3C4\" opacity=\"0.84\"/><circle cx=\"642.4\" cy=\"57.7\" r=\"0.7\" fill=\"#FFF3C4\" opacity=\"0.41\"/><circle cx=\"610.3\" cy=\"38.1\" r=\"1.4\" fill=\"#FFF3C4\" opacity=\"0.49\"/><circle cx=\"719.9\" cy=\"78.4\" r=\"1.1\" fill=\"#FFF3C4\" opacity=\"0.64\"/><circle cx=\"757.1\" cy=\"123.3\" r=\"0.9\" fill=\"#FFF3C4\" opacity=\"0.48\"/><path d=\"M548.0 22.0 L549.8 28.2 L556.0 30.0 L549.8 31.8 L548.0 38.0 L546.2 31.8 L540.0 30.0 L546.2 28.2 Z\" fill=\"#FFF0BD\"/><path d=\"M664.0 15.9 L665.3 20.7 L670.1 22.0 L665.3 23.3 L664.0 28.1 L662.7 23.3 L657.9 22.0 L662.7 20.7 Z\" fill=\"#FFF0BD\"/><path d=\"M716.0 59.1 L717.1 62.9 L720.9 64.0 L717.1 65.1 L716.0 68.9 L714.9 65.1 L711.1 64.0 L714.9 62.9 Z\" fill=\"#FFF0BD\"/><path d=\"M512.0 79.4 L513.0 83.0 L516.6 84.0 L513.0 85.0 L512.0 88.6 L511.0 85.0 L507.4 84.0 L511.0 83.0 Z\" fill=\"#FFF0BD\"/><g><ellipse cx=\"612.0\" cy=\"121.0\" rx=\"190\" ry=\"120\" fill=\"url(#rz-halo)\"/><rect x=\"472.0\" y=\"129.0\" width=\"8.0\" height=\"62.0\" fill=\"url(#rz-wall)\"/><rect x=\"468.8\" y=\"127.0\" width=\"14.4\" height=\"3.600\" rx=\"1.200\" fill=\"url(#rz-gold)\"/><rect x=\"468.8\" y=\"149.3\" width=\"14.4\" height=\"3.600\" rx=\"1.200\" fill=\"url(#rz-gold)\"/><rect x=\"468.8\" y=\"167.9\" width=\"14.4\" height=\"3.600\" rx=\"1.200\" fill=\"url(#rz-gold)\"/><path d=\"M472.0 127.5 Q472.3 116.0 476.0 107.0 Q479.7 116.0 480.0 127.5 Z\" fill=\"url(#rz-gold)\"/><rect x=\"475.2\" y=\"101.0\" width=\"1.600\" height=\"8.0\" fill=\"url(#rz-gold)\"/><circle cx=\"476.0\" cy=\"99.5\" r=\"2.200\" fill=\"url(#rz-gold)\"/><rect x=\"744.0\" y=\"129.0\" width=\"8.0\" height=\"62.0\" fill=\"url(#rz-wall)\"/><rect x=\"740.8\" y=\"127.0\" width=\"14.4\" height=\"3.600\" rx=\"1.200\" fill=\"url(#rz-gold)\"/><rect x=\"740.8\" y=\"149.3\" width=\"14.4\" height=\"3.600\" rx=\"1.200\" fill=\"url(#rz-gold)\"/><rect x=\"740.8\" y=\"167.9\" width=\"14.4\" height=\"3.600\" rx=\"1.200\" fill=\"url(#rz-gold)\"/><path d=\"M744.0 127.5 Q744.3 116.0 748.0 107.0 Q751.7 116.0 752.0 127.5 Z\" fill=\"url(#rz-gold)\"/><rect x=\"747.2\" y=\"101.0\" width=\"1.600\" height=\"8.0\" fill=\"url(#rz-gold)\"/><circle cx=\"748.0\" cy=\"99.5\" r=\"2.200\" fill=\"url(#rz-gold)\"/><rect x=\"506.8\" y=\"69.0\" width=\"10.5\" height=\"122.0\" fill=\"url(#rz-wall)\"/><rect x=\"502.6\" y=\"67.0\" width=\"18.9\" height=\"3.600\" rx=\"1.200\" fill=\"url(#rz-gold)\"/><rect x=\"502.6\" y=\"110.9\" width=\"18.9\" height=\"3.600\" rx=\"1.200\" fill=\"url(#rz-gold)\"/><rect x=\"502.6\" y=\"147.5\" width=\"18.9\" height=\"3.600\" rx=\"1.200\" fill=\"url(#rz-gold)\"/><path d=\"M506.8 67.5 Q507.2 56.0 512.0 47.0 Q516.8 56.0 517.2 67.5 Z\" fill=\"url(#rz-gold)\"/><rect x=\"511.2\" y=\"41.0\" width=\"1.600\" height=\"8.0\" fill=\"url(#rz-gold)\"/><circle cx=\"512.0\" cy=\"39.5\" r=\"2.200\" fill=\"url(#rz-gold)\"/><rect x=\"706.8\" y=\"69.0\" width=\"10.5\" height=\"122.0\" fill=\"url(#rz-wall)\"/><rect x=\"702.5\" y=\"67.0\" width=\"18.9\" height=\"3.600\" rx=\"1.200\" fill=\"url(#rz-gold)\"/><rect x=\"702.5\" y=\"110.9\" width=\"18.9\" height=\"3.600\" rx=\"1.200\" fill=\"url(#rz-gold)\"/><rect x=\"702.5\" y=\"147.5\" width=\"18.9\" height=\"3.600\" rx=\"1.200\" fill=\"url(#rz-gold)\"/><path d=\"M706.8 67.5 Q707.2 56.0 712.0 47.0 Q716.8 56.0 717.2 67.5 Z\" fill=\"url(#rz-gold)\"/><rect x=\"711.2\" y=\"41.0\" width=\"1.600\" height=\"8.0\" fill=\"url(#rz-gold)\"/><circle cx=\"712.0\" cy=\"39.5\" r=\"2.200\" fill=\"url(#rz-gold)\"/><rect x=\"490.0\" y=\"163.0\" width=\"244\" height=\"28\" fill=\"url(#rz-wall)\"/><rect x=\"538.0\" y=\"141.0\" width=\"148\" height=\"50\" fill=\"url(#rz-wall)\"/><rect x=\"536.0\" y=\"139.0\" width=\"152\" height=\"3.400\" fill=\"url(#rz-gold)\"/><rect x=\"488.0\" y=\"161.0\" width=\"248\" height=\"3\" fill=\"url(#rz-gold)\"/><path d=\"M535.0 140.0 C532.3 128.2 547.5 124.4 554.0 121.0 C560.5 124.4 575.7 128.2 573.0 140.0 Z\" fill=\"url(#rz-gold)\"/><rect x=\"553.2\" y=\"114.0\" width=\"1.600\" height=\"8.0\" fill=\"url(#rz-gold)\"/><circle cx=\"554.0\" cy=\"112.5\" r=\"2.200\" fill=\"url(#rz-gold)\"/><path d=\"M651.0 140.0 C648.3 128.2 663.5 124.4 670.0 121.0 C676.5 124.4 691.7 128.2 689.0 140.0 Z\" fill=\"url(#rz-gold)\"/><rect x=\"669.2\" y=\"114.0\" width=\"1.600\" height=\"8.0\" fill=\"url(#rz-gold)\"/><circle cx=\"670.0\" cy=\"112.5\" r=\"2.200\" fill=\"url(#rz-gold)\"/><rect x=\"573.0\" y=\"125.0\" width=\"78\" height=\"16\" fill=\"url(#rz-wall)\"/><rect x=\"571.0\" y=\"123.0\" width=\"82\" height=\"3\" fill=\"url(#rz-gold)\"/><path d=\"M575.0 124.0 C569.8 99.2 599.4 91.2 612.0 84.0 C624.6 91.2 654.2 99.2 649.0 124.0 Z\" fill=\"url(#rz-gold)\"/><rect x=\"611.1\" y=\"72.0\" width=\"1.800\" height=\"12\" fill=\"url(#rz-gold)\"/><path d=\"M612.5 60.0 a5.400 5.400 0 1 0 5.400 7.600 a4.300 4.300 0 1 1 -5.400 -7.600z\" fill=\"url(#rz-gold)\"/><path d=\"M581.0 136.5 V131.6 Q581.0 128.4 584.0 127.5 Q587.0 128.4 587.0 131.6 V136.5 Z\" fill=\"#0A4233\"/><path d=\"M595.0 136.5 V131.6 Q595.0 128.4 598.0 127.5 Q601.0 128.4 601.0 131.6 V136.5 Z\" fill=\"#0A4233\"/><path d=\"M609.0 136.5 V131.6 Q609.0 128.4 612.0 127.5 Q615.0 128.4 615.0 131.6 V136.5 Z\" fill=\"#0A4233\"/><path d=\"M623.0 136.5 V131.6 Q623.0 128.4 626.0 127.5 Q629.0 128.4 629.0 131.6 V136.5 Z\" fill=\"#0A4233\"/><path d=\"M637.0 136.5 V131.6 Q637.0 128.4 640.0 127.5 Q643.0 128.4 643.0 131.6 V136.5 Z\" fill=\"#0A4233\"/><path d=\"M601.0 191.0 V171.2 Q601.0 158.6 612.0 155.0 Q623.0 158.6 623.0 171.2 V191.0 Z\" fill=\"#0A4233\"/><path d=\"M604.5 191.0 V175.1 Q604.5 164.9 612.0 162.0 Q619.5 164.9 619.5 175.1 V191.0 Z\" fill=\"#F3D98A\"/><path d=\"M555.5 183.0 V170.9 Q555.5 163.2 560.0 161.0 Q564.5 163.2 564.5 170.9 V183.0 Z\" fill=\"#0A4233\"/><path d=\"M575.5 183.0 V170.9 Q575.5 163.2 580.0 161.0 Q584.5 163.2 584.5 170.9 V183.0 Z\" fill=\"#0A4233\"/><path d=\"M639.5 183.0 V170.9 Q639.5 163.2 644.0 161.0 Q648.5 163.2 648.5 170.9 V183.0 Z\" fill=\"#0A4233\"/><path d=\"M659.5 183.0 V170.9 Q659.5 163.2 664.0 161.0 Q668.5 163.2 668.5 170.9 V183.0 Z\" fill=\"#0A4233\"/><path d=\"M500.5 185.0 V177.3 Q500.5 172.4 504.0 171.0 Q507.5 172.4 507.5 177.3 V185.0 Z\" fill=\"#0A4233\"/><path d=\"M516.5 185.0 V177.3 Q516.5 172.4 520.0 171.0 Q523.5 172.4 523.5 177.3 V185.0 Z\" fill=\"#0A4233\"/><path d=\"M700.5 185.0 V177.3 Q700.5 172.4 704.0 171.0 Q707.5 172.4 707.5 177.3 V185.0 Z\" fill=\"#0A4233\"/><path d=\"M716.5 185.0 V177.3 Q716.5 172.4 720.0 171.0 Q723.5 172.4 723.5 177.3 V185.0 Z\" fill=\"#0A4233\"/></g><line x1=\"740.0\" y1=\"0\" x2=\"740.0\" y2=\"2.0\" stroke=\"url(#gold)\" stroke-width=\"0.7\"/><circle cx=\"740.0\" cy=\"4.1\" r=\"2.1\" fill=\"none\" stroke=\"url(#gold)\" stroke-width=\"0.8\"/><path d=\"M733.2 14.0 Q733.5 7.4 740.0 6.2 L746.8 14.0 Q746.5 7.4 740.0 6.2 Z\" fill=\"url(#gold)\"/><path d=\"M733.2 14.0 Q735.1 5.6 740.0 4.4 Q744.9 5.6 746.8 14.0 Z\" fill=\"url(#gold)\"/><rect x=\"731.1\" y=\"13.4\" width=\"17.8\" height=\"2.4\" rx=\"0.9\" fill=\"url(#gold)\"/><circle cx=\"740.0\" cy=\"27.4\" r=\"29.0\" fill=\"url(#glow)\"/><path d=\"M732.5 15.8 L747.5 15.8 Q750.4 28.2 745.8 39.5 L734.2 39.5 Q729.6 28.2 732.5 15.8 Z\" fill=\"url(#glass)\" stroke=\"url(#gold)\" stroke-width=\"0.8\"/><path d=\"M736.4 15.8 Q733.2 28.2 735.7 39.5\" fill=\"none\" stroke=\"#8F6B1E\" stroke-width=\"0.5\" opacity=\".9\"/><path d=\"M740.0 15.8 Q740.0 28.2 740.0 39.5\" fill=\"none\" stroke=\"#8F6B1E\" stroke-width=\"0.5\" opacity=\".9\"/><path d=\"M743.6 15.8 Q746.8 28.2 744.3 39.5\" fill=\"none\" stroke=\"#8F6B1E\" stroke-width=\"0.5\" opacity=\".9\"/><path d=\"M730.8 27.7 Q740.0 30.2 749.2 27.7\" fill=\"none\" stroke=\"#8F6B1E\" stroke-width=\"0.5\" opacity=\".9\"/><ellipse cx=\"740.0\" cy=\"29.6\" rx=\"1.6\" ry=\"4.1\" fill=\"#FFF6C9\" opacity=\".95\"/><rect x=\"733.2\" y=\"39.5\" width=\"13.6\" height=\"2.4\" rx=\"0.9\" fill=\"url(#gold)\"/><path d=\"M735.8 41.9 L744.2 41.9 L740.0 46.7 Z\" fill=\"url(#gold)\"/><line x1=\"740.0\" y1=\"46.1\" x2=\"740.0\" y2=\"52.7\" stroke=\"url(#gold)\" stroke-width=\"0.6\"/><circle cx=\"740.0\" cy=\"53.6\" r=\"1.3\" fill=\"#EBD592\"/><line x1=\"770.0\" y1=\"0\" x2=\"770.0\" y2=\"20.0\" stroke=\"url(#gold)\" stroke-width=\"1.0\"/><circle cx=\"770.0\" cy=\"23.1\" r=\"3.1\" fill=\"none\" stroke=\"url(#gold)\" stroke-width=\"1.1\"/><path d=\"M760.0 37.6 Q760.5 27.9 770.0 26.2 L780.0 37.6 Q779.5 27.9 770.0 26.2 Z\" fill=\"url(#gold)\"/><path d=\"M760.0 37.6 Q762.9 25.3 770.0 23.5 Q777.1 25.3 780.0 37.6 Z\" fill=\"url(#gold)\"/><rect x=\"756.9\" y=\"36.7\" width=\"26.1\" height=\"3.5\" rx=\"1.3\" fill=\"url(#gold)\"/><circle cx=\"770.0\" cy=\"57.2\" r=\"42.5\" fill=\"url(#glow)\"/><path d=\"M759.1 40.2 L780.9 40.2 Q785.2 58.5 778.6 75.1 L761.4 75.1 Q754.8 58.5 759.1 40.2 Z\" fill=\"url(#glass)\" stroke=\"url(#gold)\" stroke-width=\"1.1\"/><path d=\"M764.8 40.2 Q760.1 58.5 763.7 75.1\" fill=\"none\" stroke=\"#8F6B1E\" stroke-width=\"0.8\" opacity=\".9\"/><path d=\"M770.0 40.2 Q770.0 58.5 770.0 75.1\" fill=\"none\" stroke=\"#8F6B1E\" stroke-width=\"0.8\" opacity=\".9\"/><path d=\"M775.2 40.2 Q779.9 58.5 776.3 75.1\" fill=\"none\" stroke=\"#8F6B1E\" stroke-width=\"0.8\" opacity=\".9\"/><path d=\"M756.5 57.6 Q770.0 61.3 783.5 57.6\" fill=\"none\" stroke=\"#8F6B1E\" stroke-width=\"0.8\" opacity=\".9\"/><ellipse cx=\"770.0\" cy=\"60.5\" rx=\"2.4\" ry=\"6.1\" fill=\"#FFF6C9\" opacity=\".95\"/><rect x=\"760.0\" y=\"75.1\" width=\"20.0\" height=\"3.5\" rx=\"1.3\" fill=\"url(#gold)\"/><path d=\"M763.8 78.6 L776.2 78.6 L770.0 85.6 Z\" fill=\"url(#gold)\"/><line x1=\"770.0\" y1=\"84.7\" x2=\"770.0\" y2=\"94.4\" stroke=\"url(#gold)\" stroke-width=\"0.9\"/><circle cx=\"770.0\" cy=\"95.7\" r=\"1.8\" fill=\"#EBD592\"/></svg>";
+  function k(n){ return Math.round(n*K*10)/10; }
+  function E(x){ return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  var MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], MI={JAN:0,FEB:1,MAR:2,APR:3,MAY:4,JUN:5,JUL:6,AUG:7,SEP:8,OCT:9,NOV:10,DEC:11}, DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  var CITY={ISB:'Islamabad',PEW:'Peshawar',LHE:'Lahore',KHI:'Karachi',SKT:'Sialkot',MUX:'Multan',LYP:'Faisalabad',UET:'Quetta',JED:'Jeddah',MED:'Madinah',TIF:'Taif',RUH:'Riyadh',DMM:'Dammam',DXB:'Dubai',SHJ:'Sharjah',AUH:'Abu Dhabi',DOH:'Doha',MCT:'Muscat',KWI:'Kuwait',BAH:'Bahrain'};
+  var AIR={AIRSIAL:'AirSial','AIR SIAL':'AirSial',SAUDIA:'Saudia','SAUDI AIRLINES':'Saudia',PIA:'PIA',AIRBLUE:'Airblue',SERENE:'Serene Air','SERENE AIR':'Serene Air',FLYNAS:'flynas',FLYADEAL:'flyadeal',FLYJINNAH:'Fly Jinnah','FLY JINNAH':'Fly Jinnah'};
+  function nice(t){ return String(t||'').trim().replace(/\s+/g,' ').toLowerCase().replace(/(^|[\s(\-\/])([a-z])/g,function(m,a,b){ return a+b.toUpperCase(); }); }
+  function txt(h){ var d=document.createElement('div'); d.innerHTML=String(h||''); return (d.textContent||'').replace(/\s+/g,' ').trim(); }
+  /* one typed flight line: PF 718 08FEB ISBJED 2120 0120 */
+  function line(raw){ raw=String(raw||'').trim().toUpperCase().replace(/\s+/g,' '); var o={raw:raw,fn:'',from:'',to:'',dep:'',arr:'',dates:[]}; if(!raw) return o; var fn=[], tm=[];
+    raw.replace(/[,\/]/g,' ').split(/\s+/).forEach(function(tok){ var parts=tok.split('-').filter(Boolean), all=parts.length&&parts.every(function(p){ var m=p.match(/^(\d{1,2})([A-Z]{3})$/); return m&&MI[m[2]]!=null; });
+      if(all){ parts.forEach(function(p){ var m=p.match(/^(\d{1,2})([A-Z]{3})$/); o.dates.push({d:+m[1],m:MI[m[2]]}); }); }
+      else if(/^[A-Z]{6}$/.test(tok)&&!o.from){ o.from=tok.slice(0,3); o.to=tok.slice(3); }
+      else if(/^\d{4}$/.test(tok)) tm.push(tok); else fn.push(tok); });
+    if(o.from&&!tm.length&&!o.dates.length){ o.from=''; o.to=''; fn=[raw]; }
+    o.fn=fn.join(' ').replace(/^([A-Z]{2})(\d{2,4})$/,'$1 $2'); o.dep=tm[0]||''; o.arr=tm[1]||''; return o; }
+  function hm(t){ return t?t.slice(0,2)+':'+t.slice(2):''; }
+  function iso(x){ return /^\d{4}-\d{2}-\d{2}$/.test(String(x||''))?new Date(+x.slice(0,4),+x.slice(5,7)-1,+x.slice(8,10),12):null; }
+  /* the year of a day written without one: the first such day on or after `from` (two months of slack for a typed start date) */
+  function dated(d,from){ if(!d||!from) return null; var y=from.getFullYear(), c=new Date(y,d.m,d.d,12), lo=new Date(from.getTime()-62*86400000);
+    if(c<lo) c=new Date(y+1,d.m,d.d,12); else if(c.getTime()-from.getTime()>300*86400000) c=new Date(y-1,d.m,d.d,12); return c; }
+  function wd(c){ return DOW[c.getDay()]+' '+c.getDate()+' '+MON[c.getMonth()]; }
+  function hijri(c){ if(!c) return 0; try{ var p=new Intl.DateTimeFormat('en-u-ca-islamic-umalqura',{year:'numeric'}).formatToParts(c); for(var i=0;i<p.length;i++){ if(p[i].type==='year'){ var y=parseInt(p[i].value,10); if(y>1400&&y<1600) return y; } } }catch(e){} return c.getFullYear()-579; }
+  var G='<defs><linearGradient id="rz-t1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0C4D3B"/><stop offset="1" stop-color="#041A14"/></linearGradient><linearGradient id="rz-t2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F6E7BC"/><stop offset="1" stop-color="#E3C377"/></linearGradient></defs>';
+  function icMk(){ return '<span class="rz-ic"><svg width="'+k(22)+'" height="'+k(22)+'" viewBox="0 0 62 62">'+G+'<rect width="62" height="62" fill="url(#rz-t1)"/><circle cx="48" cy="12" r="1.3" fill="#F3E4B8"/><circle cx="12" cy="10" r="1" fill="#F3E4B8"/><circle cx="30" cy="7" r="1" fill="#F3E4B8"/><ellipse cx="31" cy="50" rx="27" ry="6" fill="none" stroke="#E9CE8B" stroke-width=".8" opacity=".7"/><polygon points="18,22 37,19 45,22 45,49 18,49" fill="#0B0B0B"/><polygon points="37,19 45,22 45,49 37,49" fill="#1A1A1A"/><polygon points="18,28 37,25 45,28 45,32 37,29.5 18,32.5" fill="#D8B45F"/><rect x="25" y="37" width="6" height="12" fill="#D8B45F"/></svg></span>'; }
+  function icMd(){ return '<span class="rz-ic"><svg width="'+k(22)+'" height="'+k(22)+'" viewBox="0 0 62 62">'+G+'<rect width="62" height="62" fill="url(#rz-t2)"/><circle cx="48" cy="14" r="6" fill="#fff" opacity=".7"/><rect x="10" y="20" width="5" height="34" fill="#0C4D3B"/><polygon points="10,20 12.5,9 15,20" fill="#0C4D3B"/><rect x="8.5" y="29" width="8" height="2.6" fill="#8A681C"/><rect x="47" y="24" width="5" height="30" fill="#0C4D3B"/><polygon points="47,24 49.5,14 52,24" fill="#0C4D3B"/><rect x="45.5" y="32" width="8" height="2.6" fill="#8A681C"/><path d="M19 42a12 13 0 0 1 24 0z" fill="#17805F"/><rect x="30.3" y="23" width="1.4" height="7" fill="#8A681C"/><rect x="16" y="42" width="30" height="20" fill="#0C4D3B"/><path d="M21 62V52a3 3 0 0 1 6 0v10M28 62V52a3 3 0 0 1 6 0v10M35 62V52a3 3 0 0 1 6 0v10" fill="#F6E7BC" opacity=".85"/></svg></span>'; }
+  function arc(){ return '<svg width="'+k(120)+'" height="'+k(30)+'" viewBox="0 0 120 30" preserveAspectRatio="xMidYMid meet"><path d="M4 24 Q60 -6 116 24" fill="none" stroke="#C9BFA6" stroke-width="1.5" stroke-dasharray="2 6" stroke-linecap="round"/><g transform="translate(51 0) scale(.8)" fill="#11634B"><path d="M22 10l-9-1.5L8 1H5.5l2.5 7.2L3.5 8 2 5.6H0L1.2 10 0 14.4h2L3.5 12l4.5-.2L5.5 19H8l5-7.5 9-1.5z"/></g></svg>'; }
+  function tick(){ return '<svg width="'+k(13)+'" height="'+k(13)+'" viewBox="0 0 24 24" fill="none" stroke="#0C4D3B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'; }
+  function moon(){ return '<svg width="'+k(13)+'" height="'+k(13)+'" viewBox="0 0 24 24"><path d="M16.5 2.800A9.600 9.600 0 1 0 16.500 21.200A7.800 7.800 0 1 1 16.500 2.800Z" fill="#E9CE8B"/></svg>'; }
+  function star(n){ var p=[], i, a, r; for(i=0;i<16;i++){ a=Math.PI*i/8-Math.PI/2; r=(i%2===0)?12.2:12.2*.74; p.push((13+r*Math.cos(a)).toFixed(1)+','+(13+r*Math.sin(a)).toFixed(1)); }
+    return '<div class="rz-no"><svg width="'+k(26)+'" height="'+k(26)+'" viewBox="0 0 26 26"><polygon points="'+p.join(' ')+'" fill="#fff" stroke="#D8B45F" stroke-width="1.1"/></svg><span>'+n+'</span></div>'; }
+  /* the small line under a hotel: "700–800 m to Haram", "Shuttle service", or what the list says */
+  function sub(c,isMk){ var d=String(c.dist||'').trim(), m;
+    if(/SHUTTLE/i.test(d)) return 'Shuttle service';
+    m=d.match(/^(\d+)(?:\s*[-\u2013]\s*(\d+))?\s*(?:MTR|MTRS|M|METER|METERS|METRE|METRES)?\.?$/i);
+    if(m) return m[1]+(m[2]?'\u2013'+m[2]:'')+' m to '+(isMk?'Haram':'the Masjid');
+    return nice(d||c.loc||''); }
+  function hotel(c){ var isMk=String(c.label||'').indexOf('MAKKAH')>-1, nm=String(c.name||'').trim(), m=nm.match(/^(.*?)\s*\((.*)\)\s*$/), s=sub(c,isMk);
+    if(m){ nm=m[1]; s=nice(m[2])+(s?' \u00B7 '+s.replace(' to the Masjid','').replace(' to Haram',''):''); }
+    return '<div class="rz-h"><div class="rz-nm">'+E(nice(nm)||'\u2014')+'</div>'+(s?'<div class="rz-sm">'+E(s)+'</div>':'')+'</div>'; }
+  function sentence(t){ var keep={umrah:'Umrah',makkah:'Makkah',madinah:'Madinah',saudi:'Saudi',haram:'Haram',ziyarat:'ziyarat'}; return String(t||'').split(' ').map(function(w,i){ var l=w.toLowerCase(); return keep[l]?((i===0&&l==='ziyarat')?'Ziyarat':keep[l]):(i===0?w.charAt(0).toUpperCase()+l.slice(1):l); }).join(' '); }
+
+  window.dzRamadanSheet=function(m){
+    var fn=m.fn||function(n){ return String(n); }, rows=m.rowData||[], legs=m.legs||[], nights=0; legs.forEach(function(l){ nights+=l.n; });
+    var pairs=[{o:m.fOut,r:m.fRet}].concat(m.flx||[]).map(function(p){ return {o:line(p.o),r:line(p.r)}; }).filter(function(p){ return p.o.raw||p.r.raw; });
+    var base=iso(m.dep)||new Date(), goes=[];
+    pairs.forEach(function(p){ p.od=(p.o.dates.length===1)?dated(p.o.dates[0],base):null; p.rd=(p.r.dates.length===1)?dated(p.r.dates[0],p.od||base):null; if(p.od) goes.push(p.od); });
+    goes.sort(function(a,b){ return a-b; });
+    var first=goes[0]||iso(m.dep), last=goes[goes.length-1]||first, range='\u2014';
+    if(first){ if(!last||+last===+first) range=first.getDate()+' '+MON[first.getMonth()]+' '+first.getFullYear();
+      else if(first.getMonth()===last.getMonth()&&first.getFullYear()===last.getFullYear()) range=first.getDate()+' to '+last.getDate()+' '+MON[last.getMonth()]+' '+last.getFullYear();
+      else range=first.getDate()+' '+MON[first.getMonth()]+(first.getFullYear()!==last.getFullYear()?' '+first.getFullYear():'')+' to '+last.getDate()+' '+MON[last.getMonth()]+' '+last.getFullYear(); }
+    var hy=hijri(first), days=String(m.days==null?'':m.days), dayOk=/^\d+$/.test(days);
+    var stay=legs.map(function(l){ return l.n+' '+nice(l.city); }).join(' \u00B7 ')||'\u2014';
+    var kg=function(t){ return String(t||'').trim().replace(/^(\d+)\s*KG$/i,'$1 KG'); }, bag=kg(m.bagDep||m.bagRet), bagR=kg(m.bagRet), bag2=(bagR&&m.bagDep&&bagR!==kg(m.bagDep))?bagR:'';
+    var h='<div class="pkg-sheet rz-sheet" id="dz-export-sheet" '+(m.styleVars||'')+'>';
+    h+='<div class="rz-head">'+ART+'<div class="rz-hin"><span class="rz-ar" lang="ar" dir="rtl">\u0631\u0645\u0636\u0627\u0646 \u0643\u0631\u064A\u0645</span><div class="rz-h1">Ramadan Umrah packages</div>'+
+       '<div class="rz-sub">'+(m.hasTicket?'Complete package with flight':'Umrah package')+(dayOk?' \u00B7 <b>'+days+' days</b>':'')+(nights?' \u00B7 '+nights+' hotel night'+(nights===1?'':'s'):'')+'</div>'+
+       '<span class="rz-stamp">'+moon()+(hy?'Ramadan '+hy+' AH':'Ramadan Mubarak')+'</span></div></div><div class="rz-gold"></div>';
+    h+='<div class="rz-strip'+((bag2||bag.length>9)?' rz-wide':'')+'"><div><span>'+(pairs.length?'Flight dates':'Travel date')+'</span><b>'+E(range)+'</b></div><div><span>Hotel nights</span><b>'+(nights?nights+' night'+(nights===1?'':'s'):'\u2014')+'</b></div><div><span>Your stay</span><b>'+E(stay)+'</b></div><div><span>Baggage</span><b>'+E(bag||'\u2014')+'</b>'+(bag2?'<b class="rz-b2">return '+E(bag2)+'</b>':'')+'</div></div>';
+    /* flights */
+    if(pairs.length){
+      var o0=pairs[0].o, r0=pairs[0].r, same=function(key){ return pairs.every(function(p){ var a=p[key], b=pairs[0][key]; return a.fn===b.fn&&a.from===b.from&&a.to===b.to&&a.dep===b.dep&&a.arr===b.arr; }); };
+      var routeSame=function(key){ return pairs.every(function(p){ return p[key].from===pairs[0][key].from&&p[key].to===pairs[0][key].to; }); };
+      var leg=function(lbl,a,full){ return '<div class="rz-leg"><div class="rz-lt">'+lbl+((full&&a.fn)?'<span>'+E(a.fn)+'</span>':(!full&&pairs.length>1?'<span>'+pairs.length+' flights</span>':''))+'</div><div class="rz-lb"><div><b>'+E(a.from)+'</b><span>'+E([CITY[a.from]||'',full?hm(a.dep):''].filter(Boolean).join(' \u00B7 ')||'\u00A0')+'</span></div>'+arc()+
+          '<div class="rz-r"><b>'+E(a.to)+'</b><span>'+E([CITY[a.to]||'',full?hm(a.arr):''].filter(Boolean).join(' \u00B7 ')||'\u00A0')+'</span></div></div></div>'; };
+      var cards=[]; if(o0.from&&routeSame('o')) cards.push(leg('Going',o0,same('o'))); if(r0.from&&routeSame('r')&&pairs.every(function(p){ return p.r.raw; })) cards.push(leg('Coming back',r0,same('r')));
+      var hasRet=pairs.some(function(p){ return p.r.raw; }), an=String(m.airlineName||'').trim(), air=AIR[an.toUpperCase()]||nice(an), from=nice(m.fromCity);
+      var cell=function(lbl,a,d){ return '<div><span class="rz-lab">'+lbl+(d?' \u00B7 '+wd(d):'')+'</span><span class="rz-code'+(a.raw.length>34?' rz-long':'')+'">'+(a.raw?E(a.raw):'\u2014')+'</span></div>'; };
+      h+='<div class="rz-sec"><div class="rz-h2">Flights'+((air&&air!=='Airline')?'<span class="rz-air'+(m.aLogo?'':' rz-nologo')+'">'+(m.aLogo?'<img src="'+m.aLogo+'" alt="">':'')+E(air)+(from?' <i>\u00B7 '+(m.hasTicket?'direct ':'')+'from '+E(from)+'</i>':'')+'</span>':'')+'<i class="rz-ln"></i></div>'+
+        (cards.length?'<div class="rz-legs'+(cards.length===1?' rz-one':'')+'">'+cards.join('')+'</div>':'')+
+        '<div class="rz-dl">'+pairs.map(function(p,i){ return '<div class="rz-dr'+(hasRet?'':' rz-solo')+(i%2?'':' rz-odd')+'"><span class="rz-n">'+(i+1)+'</span>'+cell('Going',p.o,p.od)+(hasRet?cell('Coming back',p.r,p.rd):'')+'</div>'; }).join('')+'</div></div>';
+    }
+    h+=(m.clientBanner||'')+(m.clientSummary||'');
+    /* packages */
+    var cities=rows.length?rows[0].cities:[], nC=Math.max(1,cities.length), cols=k(42)+'px '+(nC>1?'minmax(0,1fr) minmax(0,1.12fr)':'minmax(0,1fr)')+' '+k(86)+'px '+k(80)+'px '+k(80)+'px '+k(80)+'px', gs=' style="grid-template-columns:'+cols+'"';
+    h+='<div class="rz-sec"><div class="rz-h2">Packages and prices <span class="rz-per">PKR per person</span><i class="rz-ln"></i></div><div class="rz-box">';
+    if(!rows.length) h+='<div class="rz-none">Add hotel rows in step 3 to see the packages here.</div>';
+    else {
+      h+='<div class="rz-tr rz-th"'+gs+'><div></div>'+cities.map(function(c){ var isMk=String(c.label||'').indexOf('MAKKAH')>-1; return '<div><span class="rz-hi">'+(isMk?icMk():icMd())+(isMk?'Makkah hotel':'Madinah hotel')+'</span></div>'; }).join('')+
+         (rows[0].rates||[]).map(function(x){ var t=String(x.label||''); return '<div class="rz-pc">'+E(t.charAt(0)+t.slice(1).toLowerCase())+'</div>'; }).join('')+'</div>';
+      h+=rows.map(function(r,i){ return '<div class="rz-tr"'+gs+'>'+star(i+1)+r.cities.map(hotel).join('')+
+          r.rates.map(function(x,j){ return '<div class="rz-p'+(j===0?' rz-sh':'')+((x.ok&&x.val>0)?'':' rz-na')+'"><b>'+((x.ok&&x.val>0)?fn(x.val):'Not available')+'</b></div>'; }).join('')+
+          (r.strip?'<div class="rz-cs">'+r.strip+'</div>':'')+'</div>'; }).join('');
+    }
+    h+='</div>';
+    var inc=[]; String(m.incl||'').replace(/<div class="pkg-incl-item">([\s\S]*?)<\/div>/g,function(a,b){ var t=txt(b).replace(/^[\u2713\s]+/,''); if(t) inc.push(sentence(t)); return a; });
+    if(inc.length) h+='<div class="rz-end"><span class="rz-lbl">Included</span><div class="rz-incl">'+inc.map(function(t){ return '<span>'+tick()+E(t)+'</span>'; }).join('')+'</div></div>';
+    h+='</div>';
+    var iss=txt(m.issued).split(' \u00B7 '), a=iss[0]||'', b=iss.slice(1).join(' \u00B7 ');
+    h+='<div class="rz-foot"><div class="rz-ft">'+(a?'<b>'+E(a.replace(/\.$/,''))+'.</b> ':'')+(b?E(b.replace(/\.$/,''))+'.':'')+'<br>Subject to availability \u00B7 price may vary with riyal rate and hotel availability.</div><span class="rz-dua">Ramadan Mubarak</span></div>';
+    return h+'</div>';
+  };
 })();
 </script>
 
