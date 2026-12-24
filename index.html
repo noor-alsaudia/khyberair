@@ -12875,7 +12875,7 @@ window.dzShowWorking=function(mkHotel, mdHotel, roomKey){
    ═══════════════════════════════════════════════════════════════════ */
 (function(){
 'use strict';
-var BUILD='v158-update';
+var BUILD='v159-update';
 window.AS_BUILD=BUILD;
 try{ console.log('%cAl Saudia build '+BUILD+' loaded','background:#1F5A3E;color:#fff;padding:3px 9px;border-radius:4px;font-weight:700'); }catch(e){}
 
@@ -15935,6 +15935,9 @@ body.ag-mode #rsv-fab,body.ag-mode #hiq-fab,body.ag-mode #cmdk-fab{display:none!
 #ag-form h4{margin:0 0 8px;font-size:12px;letter-spacing:.6px;text-transform:uppercase;color:#7A5A12}
 #ag-form .grid2{gap:10px}
 #ag-form .ag-note{font-size:11.5px;color:#6b5a2e;margin-top:6px}
+#ag-form .ag-adj{display:block;min-height:15px;margin-top:3px;font-size:11.5px;font-weight:600;color:#6b5a2e}
+#ag-form .ag-adj.plus{color:#16714D}
+#ag-form .ag-adj.minus{color:#B03A2E}
 .ag-badge{display:inline-flex;align-items:center;gap:4px;background:#FFF3DC;color:#8A5A00;border:1px solid #F0D9A6;border-radius:20px;padding:1px 8px;font-size:10.5px;font-weight:800;margin-left:6px}
 /* ── agent portal ── */
 .agp-pub.public-page{padding:18px!important;min-height:0!important;background:#fff!important}
@@ -16061,8 +16064,8 @@ body.ag-mode #aic-fab,body.ag-mode #aic-panel,body.ag-mode .aic-panel{display:no
       '<div class="fg"><label class="fl">Require 2FA (Google Authenticator)</label><select id="ag-2fa"><option value="0">No</option><option value="1">Yes — portal stays locked until 2FA is on</option></select></div>'+
       '<div class="fg" style="grid-column:1/-1"><label class="fl">Passengers of this party are shown to the agent</label><select id="ag-party"><option value="">\u2014 none (agent sees no passengers) \u2014</option></select></div>'+
       '<div class="fg" style="grid-column:1/-1"><label class="fl">Visa price for this agent (SAR per person) <span style="font-weight:500;color:var(--text3)">leave empty to use the office visa price</span></label><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px"><input type="number" id="ag-v-adt" min="0" placeholder="Adult"><input type="number" id="ag-v-chd" min="0" placeholder="Child"><input type="number" id="ag-v-inf" min="0" placeholder="Infant"></div></div>'+
-      '<div class="fg"><label class="fl">Sharing discount (SAR per person, per night)</label><input type="number" id="ag-shdisc" step="0.5" min="0" placeholder="5"></div>'+
-      '<div class="fg"><label class="fl">Room discount (SAR per room, per night)</label><input type="number" id="ag-rmdisc" step="0.5" min="0" placeholder="22"></div>'+
+      '<div class="fg"><label class="fl">Sharing: plus or minus (SAR per person, per night)</label><input type="text" id="ag-shdisc" inputmode="text" autocomplete="off" maxlength="8" placeholder="+2 or -2"><small class="ag-adj" id="ag-shdisc-say"></small></div>'+
+      '<div class="fg"><label class="fl">Room: plus or minus (SAR per room, per night)</label><input type="text" id="ag-rmdisc" inputmode="text" autocomplete="off" maxlength="8" placeholder="+8 or -8"><small class="ag-adj" id="ag-rmdisc-say"></small></div>'+
       '</div><div style="margin-top:8px">'+
       '<div class="perm-row"><span>Calculator (always on)</span><label class="toggle"><input type="checkbox" id="ag-p-calc" checked disabled><span class="slider"></span></label></div>'+
       '<div class="perm-row"><span>Quote: print / WhatsApp</span><label class="toggle"><input type="checkbox" id="ag-p-quote" checked><span class="slider"></span></label></div>'+
@@ -16070,25 +16073,32 @@ body.ag-mode #aic-fab,body.ag-mode #aic-panel,body.ag-mode .aic-panel{display:no
       '<div class="perm-row"><span>See own passengers (passports, visa, flight, hotel, amount)</span><label class="toggle"><input type="checkbox" id="ag-p-pax" checked><span class="slider"></span></label></div>'+
       '<div class="perm-row"><span>See group tickets</span><label class="toggle"><input type="checkbox" id="ag-p-groups" checked><span class="slider"></span></label></div>'+
       '<div class="perm-row"><span>Book group seats</span><label class="toggle"><input type="checkbox" id="ag-p-book"><span class="slider"></span></label></div>'+
-      '</div><div class="ag-note">The agent sees only the agent portal. Passengers, groups, accounts and every other office screen stay hidden, and the database rules block them too. The agent’s price is: hotel rates (minus the discount on every night) + visa + VIP transport if chosen. Nothing else is added. The room discount is shared by the people in the room (Quad 22 ÷ 4 = 5.5 SAR each).</div>';
+      '</div><div class="ag-note">The agent sees only the agent portal. Passengers, groups, accounts and every other office screen stay hidden, and the database rules block them too. The agent’s price is: hotel rates, with the plus or minus above on every night, + visa + VIP transport if chosen. Nothing else is added. A room figure is shared by the people in the room (Quad 8 ÷ 4 = 2 SAR each). With a plus the agent sees one rate only; the plus itself is never shown.</div>';
     grid.parentNode.insertBefore(box, grid.nextSibling);
-    showForm();
+    box.addEventListener('input',function(ev){ var t=ev.target; if(t&&(t.id==='ag-shdisc'||t.id==='ag-rmdisc')) agAdjSay(); });
+    agAdjSay(); showForm();
   }
   function showForm(){ var r=(el('u-role')||{}).value==='agent'; var f=el('ag-form'); if(f) f.style.display=r?'block':'none';
     var md=el('m-user'); if(!md) return; var perm=null; md.querySelectorAll('div').forEach(function(d){ if(!perm&&/^\s*Permissions\s*$/.test(d.textContent)&&d.children.length===0) perm=d; });
     if(perm){ perm.style.display=r?'none':''; var list=perm.nextElementSibling; if(list) list.style.display=r?'none':''; } }
+  /* what is typed in a plus-or-minus box: +2, 2, -2 or −2. Anything else counts as 0 */
+  function agAdj(id){ var t=String((el(id)||{}).value==null?'':(el(id)||{}).value).replace(/[\u2212\u2012\u2013\u2014]/g,'-').replace(/\s+/g,''); if(!/^[+-]?\d+(\.\d+)?$/.test(t)) return 0; var n=parseFloat(t); return (isFinite(n)&&Math.abs(n)<=999)?n:0; }
+  function agAdjShow(disc){ if(disc==null||disc==='') return ''; var v=-num(disc,0); return v>0?'+'+v:(v<0?String(v):'0'); }
+  function agAdjSay(){ [['ag-shdisc','per person'],['ag-rmdisc','per room']].forEach(function(x){ var o=el(x[0]+'-say'); if(!o) return; var raw=String((el(x[0])||{}).value||'').trim(), v=agAdj(x[0]);
+      o.className='ag-adj'+(v>0?' plus':(v<0?' minus':''));
+      o.textContent=v>0?('Agent pays '+v+' SAR more than the rate sheet, '+x[1]+', every night'):(v<0?('Agent pays '+(-v)+' SAR less than the rate sheet, '+x[1]+', every night'):((raw&&!/^[+\-\u2212]?0*(\.0+)?$/.test(raw.replace(/\s+/g,'')))?'Not a number: counted as 0. Type +2 or -2':'Rate sheet as it is, no plus and no minus')); }); }
   window.agFormRead=function(){ function vv(id){ var x=(el(id)||{}).value; return (x===''||x==null||isNaN(parseFloat(x)))?null:Math.max(0,parseFloat(x)); }
-    return { visa:{adt:vv('ag-v-adt'),chd:vv('ag-v-chd'),inf:vv('ag-v-inf')}, party:(el('ag-party')||{}).value||'', company:(el('ag-company')||{}).value||'', shareDisc:num((el('ag-shdisc')||{}).value,0), roomDisc:num((el('ag-rmdisc')||{}).value,0),
+    return { visa:{adt:vv('ag-v-adt'),chd:vv('ag-v-chd'),inf:vv('ag-v-inf')}, party:(el('ag-party')||{}).value||'', company:(el('ag-company')||{}).value||'', shareDisc:(-agAdj('ag-shdisc'))||0, roomDisc:(-agAdj('ag-rmdisc'))||0,
       require2fa:true, perms:{calc:true, quote:!!(el('ag-p-quote')||{}).checked, groups:!!(el('ag-p-groups')||{}).checked, book:!!(el('ag-p-book')||{}).checked, pax:!!(el('ag-p-pax')||{}).checked, transport:!!(el('ag-p-transport')||{}).checked} }; };
   window.agFormFill=function(a){ a=a||{}; var p=a.perms||DEF_PERMS;
-    if(el('ag-company')) el('ag-company').value=a.company||''; if(el('ag-shdisc')) el('ag-shdisc').value=(a.shareDisc!=null?a.shareDisc:''); if(el('ag-rmdisc')) el('ag-rmdisc').value=(a.roomDisc!=null?a.roomDisc:'');
+    if(el('ag-company')) el('ag-company').value=a.company||''; if(el('ag-shdisc')) el('ag-shdisc').value=agAdjShow(a.shareDisc); if(el('ag-rmdisc')) el('ag-rmdisc').value=agAdjShow(a.roomDisc); agAdjSay();
     if(el('ag-2fa')) el('ag-2fa').value=a.require2fa?'1':'0'; ['quote','groups','book'].forEach(function(k){ var c=el('ag-p-'+k); if(c) c.checked=!!p[k]; }); var cp=el('ag-p-pax'); if(cp) cp.checked=(p.pax!==false); var ct=el('ag-p-transport'); if(ct) ct.checked=(p.transport!==false);
     var V=a.visa||{}; [['ag-v-adt','adt'],['ag-v-chd','chd'],['ag-v-inf','inf']].forEach(function(x){ var i=el(x[0]); if(i) i.value=(V[x[1]]!=null?V[x[1]]:''); });
     try{ var X=window.EXTRAS||{}; if(el('ag-v-adt')) el('ag-v-adt').placeholder='Adult (office '+(X.visa||600)+')'; if(el('ag-v-chd')) el('ag-v-chd').placeholder='Child (same as adult)'; if(el('ag-v-inf')) el('ag-v-inf').placeholder='Infant (office '+(X.infantVisa!=null?X.infantVisa:475)+')'; }catch(e){} fillParties(a.party||''); showForm(); };
   function hookForm(){
     addFormBits();
     hookOnce('applyRoleDefaults','ag',function(o){ return function(){ var r=o.apply(this,arguments); showForm(); return r; }; });
-    hookOnce('openAddUser','ag',function(o2){ return function(){ var r=o2.apply(this,arguments); addFormBits(); agFormFill({shareDisc:5, roomDisc:22, perms:DEF_PERMS}); return r; }; });
+    hookOnce('openAddUser','ag',function(o2){ return function(){ var r=o2.apply(this,arguments); addFormBits(); agFormFill({shareDisc:0, roomDisc:0, perms:DEF_PERMS}); return r; }; });
     hookOnce('editUser','ag',function(o3){ return function(id){ var r=o3.apply(this,arguments); addFormBits(); var u=(window.USERS||[]).find(function(x){ return x.id===id; }); agFormFill(u&&u.agent);
       try{ if(u&&u.uid&&window.fbDb) fbDb.ref('userProfiles/'+u.uid+'/agent').once('value').then(function(sn){ var a=sn.val(); if(a&&el('m-user')&&el('m-user').classList.contains('show')) agFormFill(a); }).catch(function(){}); }catch(e){}
       return r; }; });
@@ -16544,6 +16554,7 @@ body.ag-mode #aic-fab,body.ag-mode #aic-panel,body.ag-mode .aic-panel{display:no
           /* agent prices use the exact share of the room (225 ÷ 4 = 56.25), then the agent's own discount (22 ÷ 4 = 5.5) */
           var rmR=h?num(h.room,0):0; if(room!=='sharing'&&rmR>0&&OCC[room]) rate=Math.round(rmR/OCC[room]*1e4)/1e4;
           var d=room==='sharing'?num(A.shareDisc,0):num(A.roomDisc,0)/(OCC[room]||1);
+          if(d<0){ rate=Math.round((rate-d)*1e4)/1e4; d=0; }   /* a plus set by the office is part of this agent's rate: one rate on the screen, no separate line */
           d=Math.max(0,Math.min(d,rate));
           var last=rows[rows.length-1];
           if(last&&last.city===L[0]&&last.hotel===L[2]&&last.pkg===p.name&&last.rate===rate){ last.nights++; } else rows.push({city:L[0],hotel:L[2],room:room,pkg:p.name,rate:rate,disc:d,nights:1});
