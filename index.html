@@ -12875,7 +12875,7 @@ window.dzShowWorking=function(mkHotel, mdHotel, roomKey){
    ═══════════════════════════════════════════════════════════════════ */
 (function(){
 'use strict';
-var BUILD='v159-update';
+var BUILD='v160-update';
 window.AS_BUILD=BUILD;
 try{ console.log('%cAl Saudia build '+BUILD+' loaded','background:#1F5A3E;color:#fff;padding:3px 9px;border-radius:4px;font-weight:700'); }catch(e){}
 
@@ -16073,7 +16073,7 @@ body.ag-mode #aic-fab,body.ag-mode #aic-panel,body.ag-mode .aic-panel{display:no
       '<div class="perm-row"><span>See own passengers (passports, visa, flight, hotel, amount)</span><label class="toggle"><input type="checkbox" id="ag-p-pax" checked><span class="slider"></span></label></div>'+
       '<div class="perm-row"><span>See group tickets</span><label class="toggle"><input type="checkbox" id="ag-p-groups" checked><span class="slider"></span></label></div>'+
       '<div class="perm-row"><span>Book group seats</span><label class="toggle"><input type="checkbox" id="ag-p-book"><span class="slider"></span></label></div>'+
-      '</div><div class="ag-note">The agent sees only the agent portal. Passengers, groups, accounts and every other office screen stay hidden, and the database rules block them too. The agent’s price is: hotel rates, with the plus or minus above on every night, + visa + VIP transport if chosen. Nothing else is added. A room figure is shared by the people in the room (Quad 8 ÷ 4 = 2 SAR each). With a plus the agent sees one rate only; the plus itself is never shown.</div>';
+      '</div><div class="ag-note">The agent sees only the agent portal. Passengers, groups, accounts and every other office screen stay hidden, and the database rules block them too. The agent’s price is: hotel rates, with the plus or minus above on every night, + visa + VIP transport if chosen. Nothing else is added. A room figure is shared by the people in the room (Quad 8 ÷ 4 = 2 SAR each). The agent sees one rate only; the plus or minus itself is never shown to the agent.</div>';
     grid.parentNode.insertBefore(box, grid.nextSibling);
     box.addEventListener('input',function(ev){ var t=ev.target; if(t&&(t.id==='ag-shdisc'||t.id==='ag-rmdisc')) agAdjSay(); });
     agAdjSay(); showForm();
@@ -16554,8 +16554,7 @@ body.ag-mode #aic-fab,body.ag-mode #aic-panel,body.ag-mode .aic-panel{display:no
           /* agent prices use the exact share of the room (225 ÷ 4 = 56.25), then the agent's own discount (22 ÷ 4 = 5.5) */
           var rmR=h?num(h.room,0):0; if(room!=='sharing'&&rmR>0&&OCC[room]) rate=Math.round(rmR/OCC[room]*1e4)/1e4;
           var d=room==='sharing'?num(A.shareDisc,0):num(A.roomDisc,0)/(OCC[room]||1);
-          if(d<0){ rate=Math.round((rate-d)*1e4)/1e4; d=0; }   /* a plus set by the office is part of this agent's rate: one rate on the screen, no separate line */
-          d=Math.max(0,Math.min(d,rate));
+          rate=Math.round(Math.max(0,rate-d)*1e4)/1e4; d=0;   /* the office's plus or minus is part of this agent's rate: one rate on the screen, the figure itself is never shown */
           var last=rows[rows.length-1];
           if(last&&last.city===L[0]&&last.hotel===L[2]&&last.pkg===p.name&&last.rate===rate){ last.nights++; } else rows.push({city:L[0],hotel:L[2],room:room,pkg:p.name,rate:rate,disc:d,nights:1});
           hotel+=rate; disc+=d; } }
@@ -16578,7 +16577,7 @@ body.ag-mode #aic-fab,body.ag-mode #aic-panel,body.ag-mode .aic-panel{display:no
     var noBedPKR=k.nobed*kidNoBed+k.inf*inf, P0=parts[0];
     var res={rows:rowsAll, stayRows:P0.rows, mix:M.on?parts:null, nights:tot, hotelSAR:P0.hotel, discSAR:P0.disc, asalPP:P0.asalPP, netPP:P0.netPP, discPP:P0.asalPP-P0.netPP, asalCh:P0.asalCh, netCh:P0.netCh, payers:adults+k.bed, adults:adults, k:k, kidNoBed:kidNoBed, inf:inf, kidsPKR:noBedPKR,
       visa:{adt:vA,chd:vC,inf:vI}, tr:tr, trPP:trPP, asalTotal:asalBed+noBedPKR, netTotal:netBed+noBedPKR, markup:Math.max(0,parseInt(s.markup)||0), dep:s.dep, ret:s.ret, route:routeText(), cust:String(s.cust||'').trim(), phone:String(s.phone||'').trim(), pkr:rate, ex:X, agent:A, ref:'AG-'+new Date().toISOString().slice(0,10).replace(/-/g,'')+'-'+Date.now().toString().slice(-4)};
-    res.discTotal=res.asalTotal-res.netTotal; res.custPP=P0.asalPP+res.markup; res.custTotal=res.asalTotal+res.markup*(adults+k.bed); res.keep=res.custTotal-res.netTotal;   /* the customer pays the normal price; the discount stays with the agent */
+    res.discTotal=res.asalTotal-res.netTotal; res.custPP=P0.asalPP+res.markup; res.custTotal=res.asalTotal+res.markup*(adults+k.bed); res.keep=res.custTotal-res.netTotal;   /* one price for the agent; the customer quote is that price + the profit the agent types */
     res.legs=legs.map(function(l){ return {key:l[1],hotel:l[2],room:l[3],n:l[4]}; }); res.audit=audit(res);
     AG.last=res; showResult(res); }
   /* Second opinion on every quote. It prices the same trip again in a different way (straight from the
@@ -16609,14 +16608,14 @@ body.ag-mode #aic-fab,body.ag-mode #aic-panel,body.ag-mode .aic-panel{display:no
     return {ok:!why.length, why:why}; }
   function who(r){ var p=[r.adults+' adult'+(r.adults>1?'s':'')]; if(r.k.bed) p.push(r.k.bed+' child'+(r.k.bed>1?'ren':'')+' with bed'); if(r.k.nobed) p.push(r.k.nobed+' child'+(r.k.nobed>1?'ren':'')+' no bed'); if(r.k.inf) p.push(r.k.inf+' infant'+(r.k.inf>1?'s':'')); return p.join(' + '); }
   function showResult(r){ var out=el('agp-res'); if(!out) return; var P=perms();
-    var tb=r.rows.map(function(x){ return '<tr><td>'+x.city+'</td><td>'+E(x.hotel)+'<br><small style="color:#93A39C">'+E(x.pkg)+'</small></td><td>'+x.room.charAt(0).toUpperCase()+x.room.slice(1)+'</td><td class="r">'+x.nights+'</td><td class="r">'+x.rate+' SAR</td><td class="r neg">−'+(Math.round(x.disc*100)/100)+' SAR</td><td class="r"><b>'+(Math.round((x.rate-x.disc)*100)/100)+' SAR</b></td></tr>'; }).join('');
+    var tb=r.rows.map(function(x){ return '<tr><td>'+x.city+'</td><td>'+E(x.hotel)+'<br><small style="color:#93A39C">'+E(x.pkg)+'</small></td><td>'+x.room.charAt(0).toUpperCase()+x.room.slice(1)+'</td><td class="r">'+x.nights+'</td><td class="r"><b>'+(Math.round(x.rate*100)/100)+' SAR</b></td></tr>'; }).join('');
     var kl='';
     (r.mix||[{single:true,adults:r.adults,kids:r.k.bed,netPP:r.netPP,netCh:r.netCh}]).forEach(function(m){ var tag=m.single?'':'<b>'+m.rooms+' × '+E(m.label)+'</b> · ';
-      if(m.adults) kl+='<tr><td colspan="6">'+tag+m.adults+' adult'+(m.adults>1?'s':'')+' × '+pk(m.netPP)+' <small style="color:#93A39C">hotels + visa '+r.visa.adt+' SAR'+(r.trPP?' + transport':'')+'</small></td><td class="r">'+pk(m.adults*m.netPP)+'</td></tr>';
-      if(m.kids) kl+='<tr><td colspan="6">'+tag+m.kids+' child with bed × '+pk(m.netCh)+' <small style="color:#93A39C">hotels + child visa '+r.visa.chd+' SAR'+(r.trPP?' + transport':'')+'</small></td><td class="r">'+pk(m.kids*m.netCh)+'</td></tr>'; });
-    if(r.k.nobed) kl+='<tr><td colspan="6">'+r.k.nobed+' child without bed × '+pk(r.kidNoBed)+' <small style="color:#93A39C">child visa '+r.visa.chd+' SAR only</small></td><td class="r">'+pk(r.k.nobed*r.kidNoBed)+'</td></tr>';
-    if(r.k.inf) kl+='<tr><td colspan="6">'+r.k.inf+' infant × '+pk(r.inf)+' <small style="color:#93A39C">infant visa '+r.visa.inf+' SAR only</small></td><td class="r">'+pk(r.k.inf*r.inf)+'</td></tr>';
-    if(r.tr&&r.tr.on) kl+='<tr><td colspan="7" style="background:#F3F9F6;font-size:12.5px;color:#3d5a4e">Private transport is inside the prices above: '+r.tr.qty+' × '+E(r.tr.vehicle)+' — '+E(r.tr.lines.map(function(l){ return l.name; }).concat(r.tr.fees.map(function(f){ return f.name; })).join(', '))+' · '+pk(r.tr.pkr)+' ÷ '+(r.adults+r.k.bed+r.k.nobed)+' = <b>'+pk(r.trPP)+' per person</b></td></tr>';
+      if(m.adults) kl+='<tr><td colspan="4">'+tag+m.adults+' adult'+(m.adults>1?'s':'')+' × '+pk(m.netPP)+' <small style="color:#93A39C">hotels + visa '+r.visa.adt+' SAR'+(r.trPP?' + transport':'')+'</small></td><td class="r">'+pk(m.adults*m.netPP)+'</td></tr>';
+      if(m.kids) kl+='<tr><td colspan="4">'+tag+m.kids+' child with bed × '+pk(m.netCh)+' <small style="color:#93A39C">hotels + child visa '+r.visa.chd+' SAR'+(r.trPP?' + transport':'')+'</small></td><td class="r">'+pk(m.kids*m.netCh)+'</td></tr>'; });
+    if(r.k.nobed) kl+='<tr><td colspan="4">'+r.k.nobed+' child without bed × '+pk(r.kidNoBed)+' <small style="color:#93A39C">child visa '+r.visa.chd+' SAR only</small></td><td class="r">'+pk(r.k.nobed*r.kidNoBed)+'</td></tr>';
+    if(r.k.inf) kl+='<tr><td colspan="4">'+r.k.inf+' infant × '+pk(r.inf)+' <small style="color:#93A39C">infant visa '+r.visa.inf+' SAR only</small></td><td class="r">'+pk(r.k.inf*r.inf)+'</td></tr>';
+    if(r.tr&&r.tr.on) kl+='<tr><td colspan="5" style="background:#F3F9F6;font-size:12.5px;color:#3d5a4e">Private transport is inside the prices above: '+r.tr.qty+' × '+E(r.tr.vehicle)+' — '+E(r.tr.lines.map(function(l){ return l.name; }).concat(r.tr.fees.map(function(f){ return f.name; })).join(', '))+' · '+pk(r.tr.pkr)+' ÷ '+(r.adults+r.k.bed+r.k.nobed)+' = <b>'+pk(r.trPP)+' per person</b></td></tr>';
     var stays=(r.stayRows||r.rows).reduce(function(acc,x){ var l=acc[acc.length-1]; if(l&&l.city===x.city&&l.hotel===x.hotel){ l.n+=x.nights; } else acc.push({city:x.city,hotel:x.hotel,n:x.nights}); return acc; },[]);
     var roomsTxt=r.mix?r.mix.map(function(m){ return m.rooms+' '+m.name+(m.name==='Sharing'?' bed':' room')+(m.rooms>1?'s':''); }).join(' + '):'';
     var incl='hotels &amp; visa'+(r.tr&&r.tr.on?' &amp; private transport':'');
@@ -16627,15 +16626,13 @@ body.ag-mode #aic-fab,body.ag-mode #aic-panel,body.ag-mode .aic-panel{display:no
         '<div><b>Travel:</b> '+dmy(r.dep)+' (Check-in) → '+dmy(r.ret)+' (Check-out)</div><div><b>Route:</b> '+E(r.route||'')+'</div><div><b>Passengers:</b> '+E(who(r))+'</div>'+(roomsTxt?'<div><b>Rooms:</b> '+E(roomsTxt)+'</div>':'')+
         stays.map(function(x,ix){ return '<div>Stop '+(ix+1)+' — '+x.city+': '+E(x.hotel)+' ('+x.n+' night'+(x.n>1?'s':'')+')</div>'; }).join('')+
         (r.tr&&r.tr.on?'<div><b>Private transport:</b> '+r.tr.qty+' × '+E(r.tr.vehicle)+' — '+E(r.tr.lines.map(function(l){ return l.name; }).join(', '))+'</div>':'')+'</div>'+
-      '<div class="agp-tw" style="margin-top:14px;background:#fff;border:1px solid #E2E8E2;border-radius:10px;padding:6px 10px"><table class="agp-tbl"><thead><tr><th>Stay</th><th>Hotel</th><th>Room</th><th class="r">Nights</th><th class="r">Rate / night</th><th class="r">Your discount</th><th class="r">Your rate</th></tr></thead><tbody>'+tb+kl+'</tbody></table></div>'+
+      '<div class="agp-tw" style="margin-top:14px;background:#fff;border:1px solid #E2E8E2;border-radius:10px;padding:6px 10px"><table class="agp-tbl"><thead><tr><th>Stay</th><th>Hotel</th><th>Room</th><th class="r">Nights</th><th class="r">Rate / night</th></tr></thead><tbody>'+tb+kl+'</tbody></table></div>'+
       '<div class="pub-result-grand"><div><div class="pub-result-grand-label">Your net price</div><div style="font-size:11px;opacity:.85;margin-top:1px">For '+E(who(r))+' · '+incl+'</div></div><div class="pub-result-grand-val">'+pk(r.netTotal)+'</div></div>'+
       '<div class="pq-pp"><span>Per adult'+(r.mix?' ('+E(r.mix[0].name)+')':'')+'</span><b>'+pk(r.netPP)+'</b><em>'+incl+' · × '+r.pkr+' PKR/SAR</em></div>'+
-      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px"><div style="background:#fff;border:1px solid #E2E8E2;border-radius:10px;padding:11px 14px"><small style="display:block;font-size:11.5px;color:#6B7B73;font-weight:700">Normal price</small><b style="font-size:17px">'+pk(r.asalTotal)+'</b> <span style="font-size:12px;color:#76857E">'+pk(r.asalPP)+' per adult</span></div>'+
-        '<div style="background:#fff;border:1px solid #CFE6D8;border-radius:10px;padding:11px 14px"><small style="display:block;font-size:11.5px;color:#16714D;font-weight:700">Your discount</small><b style="font-size:17px;color:#1E8449">− '+pk(r.discTotal)+'</b> <span style="font-size:12px;color:#76857E">'+pk(r.discPP)+' per person with a bed</span></div></div>'+
       ((r.audit&&!r.audit.ok)?'<div class="agp-err" style="margin:14px 0 0"><b>Price check failed — please do not use this quote.</b><br>'+E(r.audit.why.slice(0,3).join(' · '))+'<br>Change the dates, hotel or room and calculate again. If it stays, send this message to the office.</div>':'<div style="font-size:12.5px;color:#16714D;font-weight:700;margin-top:12px"><i class="ti ti-shield-check"></i> Price checked twice — both calculations agree.</div>')+
-      ((P.quote&&!(r.audit&&!r.audit.ok))?'<div style="font-size:13px;color:#4B5C55;margin-top:14px">Customer quote (normal price'+(r.markup?' + your profit '+pk(r.markup)+' per person':'')+', your discount is not shown): <b>'+pk(r.custTotal)+'</b> &nbsp;·&nbsp; You keep: <b style="color:#1E8449">'+pk(r.keep)+'</b></div>'+
+      ((P.quote&&!(r.audit&&!r.audit.ok))?'<div style="font-size:13px;color:#4B5C55;margin-top:14px">Customer quote (your price'+(r.markup?' + your profit '+pk(r.markup)+' per person':'')+'): <b>'+pk(r.custTotal)+'</b> &nbsp;·&nbsp; You keep: <b style="color:#1E8449">'+pk(r.keep)+'</b></div>'+
         '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px"><button type="button" class="pub-wa-btn" onclick="agQuoteWA()" style="flex:1;min-width:160px"><i class="ti ti-brand-whatsapp"></i> WhatsApp Quote</button><button type="button" class="pub-calc-btn" onclick="agQuotePrint()" style="flex:1;min-width:160px;background:var(--thai-magenta)"><i class="ti ti-printer"></i> Print Quote</button></div>':'')+
-      '<div style="font-size:10.5px;color:#85929e;padding:10px;background:#fdf2e9;border-radius:6px;margin-top:12px;text-align:center">📌 Rates subject to availability. Your price = hotel rates after your discount + visa'+(r.tr&&r.tr.on?' + private transport':'')+'. Nothing else is added. Excludes airfare.</div>';
+      '<div style="font-size:10.5px;color:#85929e;padding:10px;background:#fdf2e9;border-radius:6px;margin-top:12px;text-align:center">📌 Rates subject to availability. Your price = hotel rates + visa'+(r.tr&&r.tr.on?' + private transport':'')+'. Nothing else is added. Excludes airfare.</div>';
   }
   function dmy(isoS){ var d=new Date(isoS); return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear(); }
   function quoteText(r){ var a=r.agent||{};
