@@ -3410,6 +3410,14 @@ function delRec(id){
 }
 function clearInvoice(){editInvId=null;startNewInvoice();}
 function filterRecs(){RF.search=v('rec-search')||'';renderRecs();}
+/* a group's flights in words for office screens: PNR, going, return (as stored on the group) */
+function grpDetailLine(g){ if(!g) return null; var MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  var iso=function(x){ x=String(x||'').slice(0,10); return /^\d{4}-\d{2}-\d{2}$/.test(x)?x:''; }, d=function(x){ x=iso(x); if(!x) return ''; var t=new Date(x+'T12:00:00'); return DOW[t.getDay()]+' '+x.slice(8)+' '+MON[+x.slice(5,7)-1]+' '+x.slice(0,4); };
+  var tm=function(a,b){ a=String(a||'').trim(); b=String(b||'').trim(); return a?(a+(b?' \u2192 '+b:'')):''; };
+  var go=d(g.dep), back=d(g.ret), days=(go&&back)?Math.round((new Date(iso(g.ret)+'T12:00:00')-new Date(iso(g.dep)+'T12:00:00'))/864e5):null, bad=(days!=null&&days<=0);
+  var pnr=String(g.pnr||'').trim(), rf=String(g.rfnum||'').trim(), gt=tm(g.depTime,g.arrTime), bt=tm(g.retDepTime,g.retArrTime);
+  var parts=['PNR '+(pnr||'\u2014'), 'Going '+(go||'\u2014')+(gt?', '+gt:''), 'Return '+(rf?rf+' ':'')+(back||'\u2014')+(bt?', '+bt:'')]; if(days!=null&&!bad) parts.push(days+' days');
+  return {parts:parts, bad:bad, route:(g.from&&g.to)?(String(g.from)+' \u2192 '+String(g.to)):''}; }
 function renderRecs(){
   populateRecFilters();
   var q=(RF.search||'').toLowerCase();
@@ -12875,7 +12883,7 @@ window.dzShowWorking=function(mkHotel, mdHotel, roomKey){
    ═══════════════════════════════════════════════════════════════════ */
 (function(){
 'use strict';
-var BUILD='v160-update';
+var BUILD='v161-update';
 window.AS_BUILD=BUILD;
 try{ console.log('%cAl Saudia build '+BUILD+' loaded','background:#1F5A3E;color:#fff;padding:3px 9px;border-radius:4px;font-weight:700'); }catch(e){}
 
@@ -13153,11 +13161,11 @@ function grpById2(id){ return (typeof grpById==='function')?grpById(id):null; }
 /* every passenger flying on a given ISO date, however they are stored */
 function passengersOnDate(iso){
   var out=[], seen={};
-  function push(p, flightLabel, src){
-    var key=(p.pnum||'')+'|'+(p.name||'')+'|'+flightLabel;
+  function push(p, flightLabel, src, gid){
+    var key=(p.pnum||'')+'|'+(p.name||'')+'|'+flightLabel+'|'+(gid||'');
     if(seen[key]) return; seen[key]=1;
     out.push({ name:p.name||'', father:p.father||'', pnum:p.pnum||'', dob:p.dob||'', exp:p.exp||'',
-      phone:p.phone||'', cus:p.cus||p.customer||'', visa:p.visa||'', flight:flightLabel, src:src });
+      phone:p.phone||'', cus:p.cus||p.customer||'', visa:p.visa||'', flight:flightLabel, src:src, gid:(gid||'') });
   }
   // 1) direct passenger records whose own flight date = iso
   if(typeof RECS!=='undefined'){
@@ -13167,7 +13175,7 @@ function passengersOnDate(iso){
       if(!fd && g && g.dep) fd=g.dep;
       if(fd!==iso) return;
       var label=g?((g.airline||'')+' '+(g.fnum||'')):(r.flight||'\u2014');
-      push(r, label||'\u2014', 'Passenger');
+      push(r, label||'\u2014', 'Passenger', g?g.id:'');
     });
   }
   // 2) seat-sale passengers whose group departs on iso
@@ -13177,7 +13185,7 @@ function passengersOnDate(iso){
       if(!g || (g.dep||'')!==iso) return;
       (s.pax||[]).forEach(function(p){
         if(p&&p.name) push({name:p.name,father:p.father,pnum:p.pnum,dob:p.dob,exp:p.exp,cus:s.party},
-          (g.airline||'')+' '+(g.fnum||''), 'Seat Sale');
+          (g.airline||'')+' '+(g.fnum||''), 'Seat Sale', g.id);
       });
     });
   }
@@ -13187,7 +13195,7 @@ function passengersOnDate(iso){
       if((g.dep||'')!==iso) return;
       window.onlinePaxFor(g.id).forEach(function(p){
         push({name:p.name,pnum:p.pnum,dob:p.dob,exp:p.exp,cus:'Online \u00b7 '+(p._ref||'')+(p._status==='confirmed'?'':' (on hold)')},
-          (g.airline||'')+' '+(g.fnum||''), 'Online');
+          (g.airline||'')+' '+(g.fnum||''), 'Online', g.id);
       });
     });
   }
@@ -13209,15 +13217,15 @@ window.DR_render=function(){
     return;
   }
   // group the passengers by their flight label
-  var byFlight={};
-  pax.forEach(function(p){ (byFlight[p.flight]=byFlight[p.flight]||[]).push(p); });
+  var byFlight={}, info={}, keyOf=function(lbl,gid){ return lbl+'\u0001'+(gid||''); };
+  pax.forEach(function(p){ var k=keyOf(p.flight,p.gid); (byFlight[k]=byFlight[k]||[]).push(p); if(!info[k]) info[k]={lbl:p.flight,g:p.gid?grpById2(p.gid):null}; });
   // make sure empty flights that depart today still show a header
-  flights.forEach(function(g){ var lbl=(g.airline||'')+' '+(g.fnum||''); if(!byFlight[lbl]) byFlight[lbl]=[]; });
+  flights.forEach(function(g){ var lbl=(g.airline||'')+' '+(g.fnum||''), k=keyOf(lbl,g.id); if(!byFlight[k]){ byFlight[k]=[]; info[k]={lbl:lbl,g:g}; } });
 
   var labels=Object.keys(byFlight).sort();
   var grand=pax.length;
-  var html=labels.map(function(lbl){
-    var rows=byFlight[lbl];
+  var html=labels.map(function(key){
+    var rows=byFlight[key], lbl=info[key].lbl, det=(info[key].g&&typeof grpDetailLine==='function')?grpDetailLine(info[key].g):null;
     var body=rows.length?rows.map(function(p,i){
       return '<tr>'+
         '<td style="padding:6px 8px;border-bottom:1px solid #EEF2EE">'+(i+1)+'</td>'+
@@ -13231,8 +13239,9 @@ window.DR_render=function(){
     }).join(''):'<tr><td colspan="7" style="padding:10px;text-align:center;color:#8a8f8a">No passengers added to this flight yet.</td></tr>';
     return '<div style="border:1px solid #E2E8E2;border-radius:12px;overflow:hidden;margin-bottom:14px">'+
       '<div style="background:linear-gradient(135deg,#1F5A3E,#2A6B49);color:#fff;padding:11px 16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">'+
-        '<div style="font-weight:800;font-size:14px"><i class="ti ti-plane"></i> '+E(lbl)+'</div>'+
+        '<div style="font-weight:800;font-size:14px"><i class="ti ti-plane"></i> '+E(lbl)+((det&&det.route)?' <span style="font-weight:600;opacity:.85">\u00b7 '+E(det.route)+'</span>':'')+'</div>'+
         '<div style="font-size:12px;background:rgba(255,255,255,.18);padding:3px 11px;border-radius:11px;font-weight:700">'+rows.length+' passenger'+(rows.length!==1?'s':'')+'</div>'+
+        (det?'<div class="dr-det" style="flex-basis:100%;font-size:12px;font-weight:600;line-height:1.55;color:#EAF3EC">'+det.parts.map(function(x,i){ return i===0?'<b style="color:#fff">'+E(x)+'</b>':E(x); }).join(' <span style="opacity:.55">\u00b7</span> ')+(det.bad?' <span style="background:#FDEDEB;color:#B03A2E;border-radius:6px;padding:1px 7px;font-weight:800;margin-left:6px">check the return date</span>':'')+'</div>':'')+
       '</div>'+
       '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px;min-width:640px">'+
         '<tr style="background:#F4F7F4">'+['#','Passenger','Passport','DOB','Expiry','Customer','Type'].map(function(h){return '<th style="text-align:left;padding:7px 8px;font-size:10.5px;color:#5A6B60;text-transform:uppercase;letter-spacing:.4px">'+h+'</th>';}).join('')+'</tr>'+
@@ -13241,15 +13250,15 @@ window.DR_render=function(){
   }).join('');
 
   out.innerHTML='<div style="background:#EAF7EF;border:1px solid #BFE5CD;border-radius:10px;padding:11px 15px;margin-bottom:14px;font-size:13px;color:#14402A"><b>'+D(iso)+'</b> \u2014 '+labels.length+' flight'+(labels.length!==1?'s':'')+', <b>'+grand+'</b> passenger'+(grand!==1?'s':'')+' total. <button onclick="DR_print()" style="float:right;border:none;border-radius:7px;padding:5px 12px;background:#2A6B49;color:#fff;font-weight:700;cursor:pointer;font-family:inherit;font-size:11.5px"><i class="ti ti-printer"></i> Print / Save PDF</button></div>'+html;
-  window.__drLast={iso:iso, byFlight:byFlight, labels:labels};
+  window.__drLast={iso:iso, byFlight:byFlight, labels:labels, info:info};
 };
 
 window.DR_print=function(){
   var L=window.__drLast; if(!L) return;
   var w=window.open('','_blank'); if(!w) return;
-  var body=L.labels.map(function(lbl){
-    var rows=(L.byFlight[lbl]||[]).map(function(p,i){ return '<tr><td>'+(i+1)+'</td><td>'+E(p.name)+'</td><td>'+E(p.pnum||'')+'</td><td>'+D(p.dob)+'</td><td>'+D(p.exp)+'</td><td>'+E(p.cus||'')+'</td></tr>'; }).join('');
-    return '<h3 style="margin:16px 0 6px">'+E(lbl)+' ('+(L.byFlight[lbl]||[]).length+' pax)</h3>'+
+  var body=L.labels.map(function(key){ var I=(L.info&&L.info[key])||{lbl:key,g:null}, lbl=I.lbl, det=(I.g&&typeof grpDetailLine==='function')?grpDetailLine(I.g):null;
+    var rows=(L.byFlight[key]||[]).map(function(p,i){ return '<tr><td>'+(i+1)+'</td><td>'+E(p.name)+'</td><td>'+E(p.pnum||'')+'</td><td>'+D(p.dob)+'</td><td>'+D(p.exp)+'</td><td>'+E(p.cus||'')+'</td></tr>'; }).join('');
+    return '<h3 style="margin:16px 0 6px">'+E(lbl)+((det&&det.route)?' \u00b7 '+E(det.route):'')+' ('+(L.byFlight[key]||[]).length+' pax)</h3>'+(det?'<p style="margin:0 0 6px;font-size:12px">'+det.parts.map(E).join(' \u00b7 ')+(det.bad?' \u00b7 CHECK THE RETURN DATE':'')+'</p>':'')+
       '<table><tr><th>#</th><th>Passenger</th><th>Passport</th><th>DOB</th><th>Expiry</th><th>Customer</th></tr>'+rows+'</table>';
   }).join('');
   w.document.write('<html><head><title>Passengers '+D(L.iso)+'</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#222}h2{color:#1F5A3E}table{width:100%;border-collapse:collapse;margin-bottom:10px}th,td{border:1px solid #ccc;padding:5px 8px;font-size:12px;text-align:left}th{background:#1F5A3E;color:#fff}</style></head><body><h2>Passenger Manifest \u2014 '+D(L.iso)+'</h2>'+body+'<script>window.onload=function(){setTimeout(window.print,400)}<\/script></body></html>');
