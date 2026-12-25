@@ -5689,16 +5689,17 @@ function pkgSeasonHtml(cards){
   var t=new Date(), today=t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2);
   var MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   function nice(x){ var m=/^(\d{4})-(\d\d)-(\d\d)/.exec(String(x||'')); return m?(m[3]+' '+MON[parseInt(m[2],10)-1]+' '+m[1]):String(x||''); }
-  var G={now:[],next:[],past:[]};
-  PACKAGES.forEach(function(p,i){ G[pkgSeasonState(p,i,today)].push(i); });
+  var G={fresh:[],now:[],next:[],past:[]};
+  PACKAGES.forEach(function(p,i){ var st=pkgSeasonState(p,i,today), fr=false; try{ fr=(typeof ratesIsFresh==='function')&&ratesIsFresh(p); }catch(e){} G[(fr&&st==='past')?'fresh':st].push(i); });
   var byFrom=function(a,b){ return String(PACKAGES[a].validFrom||'').localeCompare(String(PACKAGES[b].validFrom||''))||(a-b); };
   G.now.sort(byFrom); G.next.sort(byFrom); G.past.sort(function(a,b){ return String(PACKAGES[b].validUntil||'').localeCompare(String(PACKAGES[a].validUntil||''))||byFrom(b,a); });
-  var CH={now:['#E9F7EF','#1E8449'],next:['#FBF3DD','#7A5A12'],past:['#EEF1EF','#5A6B60']};
-  function one(i,st){ var p=PACKAGES[i], txt=st==='now'?'Running now \u00b7 until '+nice(p.validUntil):st==='next'?'Starts '+nice(p.validFrom):'Ended';
+  var CH={fresh:['#FBF3DD','#7A5A12'],now:['#E9F7EF','#1E8449'],next:['#FBF3DD','#7A5A12'],past:['#EEF1EF','#5A6B60']};
+  function one(i,st){ var p=PACKAGES[i], txt=st==='fresh'?'New sheet \u00b7 set its name and dates':st==='now'?'Running now \u00b7 until '+nice(p.validUntil):st==='next'?'Starts '+nice(p.validFrom):'Ended';
     var line=''; try{ if(st!=='past'&&typeof ratesCurLine==='function') line=ratesCurLine(p); }catch(e){ line=''; }
     return '<div data-pkgs-item="'+st+'" data-pkgs-id="'+esc(String(p.id))+'"><div style="display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:800;padding:3px 10px;border-radius:999px;margin:0 0 6px;background:'+CH[st][0]+';color:'+CH[st][1]+'">'+txt+'</div>'+line+cards[i]+'</div>'; }
-  var hasPrev=(typeof ratesPrevHtml==='function'), hasInstr=(typeof ratesInstrHtml==='function')&&PKG_VIEW_MODE!=='public';
-  var nCur=G.now.length+G.next.length, tab=PKG_SEASON_TAB;
+  var isAdm=false; try{ isAdm=(typeof ratesAdmin==='function')&&ratesAdmin(); }catch(e){}
+  var hasPrev=(typeof ratesPrevHtml==='function'), hasInstr=(typeof ratesInstrHtml==='function')&&PKG_VIEW_MODE!=='public'&&isAdm;
+  var nCur=G.fresh.length+G.now.length+G.next.length, tab=PKG_SEASON_TAB;
   if(tab==='prev'&&!(hasPrev||G.past.length)) tab='cur'; if(tab==='instr'&&!hasInstr) tab='cur'; if(tab!=='prev'&&tab!=='instr') tab='cur';
   function tabBtn(k,ico,label,n){ var on=tab===k;
     return '<button type="button" role="tab" id="pkgs-tab-'+k+'" aria-selected="'+(on?'true':'false')+'" onclick="pkgSeasonTab(\''+k+'\')" style="display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;cursor:pointer;font:inherit;font-size:13px;font-weight:800;border:1.5px solid '+(on?'var(--teal)':'var(--border2)')+';background:'+(on?'var(--teal)':'var(--bg4)')+';color:'+(on?'#fff':'var(--text2)')+'">'+
@@ -5708,7 +5709,7 @@ function pkgSeasonHtml(cards){
            instr:'One table of every place that uses these rates.'};
   var h='<div id="pkgs-tabs" role="tablist" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:2px 0 6px">'+tabBtn('cur','ti-calendar-check','Current season',nCur)+((hasPrev||G.past.length)?tabBtn('prev','ti-folder','Previous rates',''):'')+(hasInstr?tabBtn('instr','ti-adjustments','Instructions',''):'')+'</div>'+
     '<div id="pkgs-say" style="font-size:11.5px;color:var(--text3);margin:0 0 14px 4px">'+SAY[tab]+'</div>';
-  if(tab==='cur'){ var cur=G.now.map(function(i){ return one(i,'now'); }).concat(G.next.map(function(i){ return one(i,'next'); }));
+  if(tab==='cur'){ var cur=G.fresh.map(function(i){ return one(i,'fresh'); }).concat(G.now.map(function(i){ return one(i,'now'); })).concat(G.next.map(function(i){ return one(i,'next'); }));
     h+='<div id="pkgs-cur">'+(cur.length?cur.join(''):'<div style="padding:12px;background:var(--bg4);border-radius:8px;font-size:12px;color:var(--text3)">No rate sheet covers today or a later date.</div>')+'</div>'; }
   else if(tab==='prev'){ var pastCards=G.past.map(function(i){ return {id:PACKAGES[i].id,html:one(i,'past')}; });
     h+=hasPrev?ratesPrevHtml(pastCards):('<div id="pkgs-prev">'+pastCards.map(function(c){ return c.html; }).join('')+'</div>'); }
@@ -12979,7 +12980,7 @@ window.dzShowWorking=function(mkHotel, mdHotel, roomKey){
    ═══════════════════════════════════════════════════════════════════ */
 (function(){
 'use strict';
-var BUILD='v164-update';
+var BUILD='v165-update';
 window.AS_BUILD=BUILD;
 try{ console.log('%cAl Saudia build '+BUILD+' loaded','background:#1F5A3E;color:#fff;padding:3px 9px;border-radius:4px;font-weight:700'); }catch(e){}
 
@@ -20651,17 +20652,21 @@ window.RATEHIST={sheets:function(){ return hist().sheets; },versions:prevVersion
 
 /* ───────── 2. supplier discount per rate sheet ───────── */
 function deal(){ var P=null; try{ P=window.PROMO&&PROMO.sheet(); }catch(e){} return {s:P?Math.max(0,num(P.shareOff)):0,r:P?Math.max(0,num(P.roomOff)):0}; }
-function discGet(key){ var m=null; try{ m=window.EXTRAS&&EXTRAS.supDisc; }catch(e){} var x=(m&&typeof m==='object')?m[key]:null;
+/* kept under keys made of letters, digits, _ and - only ("p_2", "h_2026-12-21T17_04") */
+function sk(key){ return String(key||'').replace(/[^A-Za-z0-9_-]/g,'_'); }
+function admin(){ try{ return !!(currentUser&&currentUser.role==='admin'); }catch(e){ return false; } }
+window.ratesAdmin=admin;
+function discGet(key){ var m=null; try{ m=window.EXTRAS&&EXTRAS.supDisc; }catch(e){} var x=(m&&typeof m==='object')?(m[sk(key)]||m[key]):null;
   if(x&&typeof x==='object'&&(x.s!=null||x.r!=null)) return {s:Math.max(0,num(x.s)),r:Math.max(0,num(x.r)),own:true};
   var d=deal(); return {s:d.s,r:d.r,own:false}; }
-function discSet(key,which,val){ if(which!=='s'&&which!=='r') return false; var X=null; try{ X=window.EXTRAS; }catch(e){} if(!X||!key) return false;
+function discSet(key,which,val){ if(which!=='s'&&which!=='r') return false; if(!admin()) return false; var X=null; try{ X=window.EXTRAS; }catch(e){} if(!X||!key) return false;
   var m=X.supDisc; if(!m||typeof m!=='object'||Array.isArray(m)) m=X.supDisc={};
-  var cur=(m[key]&&typeof m[key]==='object')?m[key]:{}, t=String(val==null?'':val).trim();
+  var k=sk(key), cur=(m[k]&&typeof m[k]==='object')?m[k]:((m[key]&&typeof m[key]==='object')?m[key]:{}), t=String(val==null?'':val).trim(); if(k!==key) delete m[key];
   if(t==='') delete cur[which]; else { var n=parseFloat(t); cur[which]=(isFinite(n)&&n>0)?Math.round(n*100)/100:0; }
-  if(cur.s==null&&cur.r==null) delete m[key]; else m[key]=cur;
+  if(cur.s==null&&cur.r==null) delete m[k]; else m[k]=cur;
   try{ if(typeof saveData==='function') saveData(); }catch(e){} return true; }
 window.RATEDISC={get:discGet,set:discSet,deal:deal};
-function discBoxes(key){ var m=null; try{ m=window.EXTRAS&&EXTRAS.supDisc&&EXTRAS.supDisc[key]; }catch(e){} m=(m&&typeof m==='object')?m:{}; var d=deal();
+function discBoxes(key){ var m=null; try{ m=window.EXTRAS&&EXTRAS.supDisc&&(EXTRAS.supDisc[sk(key)]||EXTRAS.supDisc[key]); }catch(e){} m=(m&&typeof m==='object')?m:{}; var d=deal();
   var box=function(w,ph,lab){ return '<input type="number" min="0" step="0.5" inputmode="decimal" aria-label="'+lab+'" value="'+E(m[w]!=null?m[w]:'')+'" placeholder="'+E(ph)+'" data-rd-key="'+E(key)+'" data-rd-w="'+w+'" onchange="ratesDiscInput(this)" onclick="event.stopPropagation()" style="width:62px;padding:4px 6px;border:1px solid var(--border2);border-radius:6px;font:inherit;font-size:12px;font-weight:700;text-align:center;background:#fff;color:var(--text)">'; };
   return '<span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap">bed \u2212 '+box('s',d.s,'Sharing bed: SAR less per night')+' room \u2212 '+box('r',d.r,'Room: SAR less per night')+' <span style="color:var(--text3)">SAR a night</span></span>'; }
 window.ratesDiscInput=function(el){ var k=el.getAttribute('data-rd-key'), w=el.getAttribute('data-rd-w'); if(!discSet(k,w,el.value)) return;
@@ -20669,8 +20674,18 @@ window.ratesDiscInput=function(el){ var k=el.getAttribute('data-rd-key'), w=el.g
   try{ [].slice.call(document.querySelectorAll('[data-rd-key]')).forEach(function(o){ if(o!==el&&o.getAttribute('data-rd-key')===k&&o.getAttribute('data-rd-w')===w) o.value=el.value; }); }catch(e){}
   try{ if(typeof toast==='function') toast('Supplier discount saved \u2713'); }catch(e){} };
 /* the line under a Current-season card (office view only) */
-window.ratesCurLine=function(p){ try{ if(window.PKG_VIEW_MODE==='public') return ''; }catch(e){}
+window.ratesCurLine=function(p){ try{ if(window.PKG_VIEW_MODE==='public'||!admin()) return ''; }catch(e){ return ''; }
   return '<div data-rd-line="p:'+E(p.id)+'" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11.5px;color:var(--text2);margin:0 0 8px 2px"><b style="color:var(--text)">Supplier discount on this sheet</b>'+discBoxes('p:'+p.id)+'<span style="color:var(--text3)">\u00b7 your cost only, used in Add Passengers</span></div>'; };
+
+/* a sheet added or copied in this session is shown on the Current season tab whatever its dates are, so it is never "lost" before its dates are set */
+var FRESH={};
+window.ratesIsFresh=function(p){ return !!(p&&FRESH[String(p.id)]); };
+['addNewPackage','copyPackage'].forEach(function(fn){ var o=window[fn]; if(typeof o!=='function'||o.__rc) return;
+  var w=function(){ var before={}, got=false; try{ (window.PACKAGES||[]).forEach(function(p){ before[String(p.id)]=1; }); }catch(e){}
+    var r=o.apply(this,arguments);
+    try{ (window.PACKAGES||[]).forEach(function(p){ if(!before[String(p.id)]){ FRESH[String(p.id)]=1; got=true; } }); }catch(e){}
+    if(got){ try{ pkgSeasonTab('cur'); }catch(e){} } return r; };
+  w.__rc=1; window[fn]=w; });
 
 /* ───────── Previous rates tab ───────── */
 var OPEN={sheet:-1,offer:-1,edit:false};
@@ -20713,10 +20728,12 @@ window.ratesPrevHtml=function(pastCards){ pastCards=pastCards||[];
     (O.length?O.map(function(o){ var op=OPEN.offer===o.no, lab='OF-'+('00'+(o.no||0)).slice(-3), net=!!(o.net===1||o.net===true||o.kind==='net'), SL=o.slabs||[];
       return '<tr data-ro="'+E(o.no)+'"'+rowBtn('ratesOfferOpen',parseInt(o.no,10)||0,op)+'><td style="'+TD+'"><b>'+lab+'</b>'+(o.title?' \u00b7 '+E(o.title):'')+'<div style="font-size:11px;color:var(--text3)">'+(net?'net rates':'per cent off the rate list')+'</div></td><td style="'+TD+'">'+E(span(o.from,o.until))+'</td><td style="'+TD+'">'+(SL.length?E(span(SL[0].f,SL[SL.length-1].t)):'\u2014')+'</td><td style="'+TD+';text-align:right;font-weight:700;color:var(--teal-d);white-space:nowrap">'+(op?'Close':'Rates')+'</td></tr>'+
         (op?'<tr data-ro-panel="'+E(o.no)+'"><td colspan="4" style="padding:0">'+offerPanel(o)+'</td></tr>':''); }).join(''):'<tr><td colspan="4" style="'+TD+';color:var(--text3)">No supplier offer is saved.</td></tr>')+'</tbody></table>');
-  var V=prevVersions();
+  var V=prevVersions(), showDisc=false; try{ showDisc=admin()&&window.PKG_VIEW_MODE!=='public'; }catch(e){}
+  if(showDisc){
   h+=head('Late entry in Add Passengers','A booking you enter late can be costed on the list that was in force then: Add Passengers \u2192 Rate \u2192 Previous list. If the supplier gave a discount on that list, type it here (your cost only).');
   h+=wrap('<table id="rates-vers" style="width:100%;border-collapse:collapse"><thead><tr><th style="'+TH+'">LIST IN USE</th><th style="'+TH+'">SUPPLIER DISCOUNT</th></tr></thead><tbody>'+
     V.map(function(v){ return '<tr><td style="'+TD+'"><b>'+E(vLabel(v))+'</b><div style="font-size:11px;color:var(--text3)">'+v.sheets.filter(function(s){ return s.id<20260000; }).length+' rate sheets</div></td><td style="'+TD+';font-size:11.5px;color:var(--text2)">'+discBoxes('h:'+v.key)+'</td></tr>'; }).join('')+'</tbody></table>');
+  }
   if(pastCards.length){
     h+='<div style="margin:18px 0 8px"><button type="button" id="rates-edit-btn" class="btn btn-sm" aria-expanded="'+(OPEN.edit?'true':'false')+'" onclick="ratesPastEdit()"><i class="ti ti-pencil"></i>'+(OPEN.edit?'Hide':'Change')+' the '+pastCards.length+' ended sheet'+(pastCards.length===1?'':'s')+' still in the live list</button><div style="font-size:11.5px;color:var(--text3);margin-top:4px">Old dates are still priced from these by the calculators. Change them only to correct a mistake.</div></div>';
     if(OPEN.edit) h+='<div id="pkgs-prev">'+pastCards.map(function(c){ return c.html; }).join('')+'</div>';
@@ -20731,7 +20748,7 @@ function sign(n,unit){ n=num(n); if(!n) return '<span style="color:var(--text3)"
 function dealTxt(d){ return (d.s||d.r)?('bed \u2212'+d.s+', room \u2212'+d.r+' SAR a night'):'nothing taken off'; }
 function agentRows(){ var L=[]; try{ L=(window.USERS||[]).filter(function(u){ return u&&u.role==='agent'; }); }catch(e){} return L; }
 function setBox(id,val,ph,handler,lab){ return '<input type="number" step="0.5" inputmode="decimal" id="'+id+'" aria-label="'+lab+'" value="'+E(val)+'" placeholder="'+E(ph)+'" onchange="'+handler+'" style="width:72px;padding:5px 7px;border:1px solid var(--border2);border-radius:6px;font:inherit;font-size:12.5px;font-weight:700;text-align:center;background:#fff;color:var(--text)">'; }
-window.ratesInstrHtml=function(){ var X={}; try{ X=window.EXTRAS||{}; }catch(e){}
+window.ratesInstrHtml=function(){ if(!admin()) return ''; var X={}; try{ X=window.EXTRAS||{}; }catch(e){}
   var today=todayIso(), cur=[]; try{ (window.PACKAGES||[]).forEach(function(p,i){ var st=pkgSeasonState(p,i,today); if(st!=='past') cur.push(p); }); }catch(e){}
   cur.sort(function(a,b){ return String(a.validFrom||'').localeCompare(String(b.validFrom||'')); });
   var A=agentRows(), d=deal(), DZ={}; try{ DZ=(window.DZDATA&&DZDATA.settings)||{}; }catch(e){}
