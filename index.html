@@ -2699,7 +2699,7 @@ function buildRecordsScreen() {
         <button class="btn btn-blue btn-sm" onclick="exportPassengers()" title="Export only the rows you have ticked"><i class="ti ti-download"></i><span id="exp-btn-txt">Export Selected</span></button>
       </div>
       <div class="tw"><table>
-        <thead><tr><th style="width:34px;text-align:center"><input type="checkbox" id="rec-selall" onclick="toggleSelAll(this.checked)" title="Select all" style="width:15px;height:15px;accent-color:var(--teal);cursor:pointer;vertical-align:middle"></th><th>#</th><th>Inv #</th><th>Name</th><th>Father</th><th>Type</th><th>Passport #</th><th>Flight</th><th>DOB</th><th>PP Expiry</th><th>Visa Apply</th><th>Customer</th><th>Group</th><th>Visa</th><th>Accounts</th><th>Actions</th></tr></thead>
+        <thead><tr><th style="width:34px;text-align:center"><input type="checkbox" id="rec-selall" onclick="toggleSelAll(this.checked)" title="Select all" style="width:15px;height:15px;accent-color:var(--teal);cursor:pointer;vertical-align:middle"></th><th>#</th><th>Inv #</th><th>Name</th><th>Father</th><th>Type</th><th>Passport #</th><th>Flight</th><th>DOB</th><th>PP Expiry</th><th>Visa Apply</th><th>Customer</th><th>Group</th><th>Ticket</th><th>Visa</th><th>Accounts</th><th>Actions</th></tr></thead>
         <tbody id="rec-tbody"></tbody>
       </table></div>
       <div id="rec-cnt" style="margin-top:10px;font-size:12px;color:var(--text2)"></div>
@@ -2717,7 +2717,7 @@ function buildNewRecScreen() {
       <div class="grid3">
         <div class="fg"><label class="fl">Customer / Party *</label><select id="r-cus"></select></div>
         <div class="fg"><label class="fl">Supplier</label><select id="r-sup"></select></div>
-        <div class="fg"><label class="fl">Airline Group</label><select id="r-grp" onchange="if(typeof showHdrPeriod==='function')showHdrPeriod();if(typeof populateAllotSelects==='function')populateAllotSelects()"></select></div>
+        <div class="fg"><label class="fl">Airline Group</label><select id="r-grp" onchange="if(typeof showHdrPeriod==='function')showHdrPeriod();if(typeof populateAllotSelects==='function')populateAllotSelects();if(typeof showHdrGrp==='function')showHdrGrp()"></select><div id="r-grp-info" style="display:none;font-size:10px;margin-top:3px;line-height:1.5;color:var(--text2);font-weight:600"></div></div>
         <div class="fg"><label class="fl">Visa Status</label><select id="r-visa"><option>Pending</option><option>OK</option><option>Rejected</option></select></div>
         <div class="fg"><label class="fl">Visa Apply Date</label><input type="date" id="r-apply" oninput="showHdrApply()"><div id="r-apply-info" style="font-size:10px;margin-top:3px;color:var(--text2);font-weight:600"></div></div>
         <div class="fg"><label class="fl">Flight Date</label><input type="date" id="r-depdate" oninput="showHdrDep()"><div id="r-dep-info" style="font-size:10px;margin-top:3px;color:var(--teal);font-weight:700"></div></div>
@@ -2768,6 +2768,7 @@ function buildNewRecScreen() {
           <input type="checkbox" id="r-acc" style="width:16px;height:16px;accent-color:var(--teal)">
           <label for="r-acc" style="font-size:12px;font-weight:600;cursor:pointer">Posted in Accounts</label>
         </div>
+        <div class="fg"><label class="fl">Flight ticket</label><select id="r-tkt"><option value="">— not set —</option><option value="us">With us</option><option value="agent">Self (agent’s own ticket)</option></select></div>
       </div>
     </div>
     <div id="pax-blocks-container"></div>
@@ -3284,7 +3285,7 @@ function startNewInvoice() {
   sv('r-visa','Pending'); sv('r-apply',''); sv('r-depdate',''); sv('r-period',''); sv('r-amount','');
   sv('r-allot',''); if(typeof populateAllotSelects==='function') populateAllotSelects();
   if($('r-apply-info'))$('r-apply-info').innerHTML=''; if($('r-dep-info'))$('r-dep-info').innerHTML=''; if($('r-period-info'))$('r-period-info').innerHTML='';
-  $('r-acc').checked=false;
+  $('r-acc').checked=false; if($('r-tkt'))sv('r-tkt',''); if(typeof showHdrGrp==='function')showHdrGrp();
   $('pax-blocks-container').innerHTML='';
   addPaxBlock();
 }
@@ -3377,6 +3378,7 @@ function saveInvoice(){
   var newRecs=[];
   for(var i=0;i<blocks.length;i++){var block=blocks[i];var id=block.id;var name=v(id+'-name').trim();if(!name){toast('Passenger name required (Passenger '+(i+1)+')','err');$(id+'-name').focus();return;}newRecs.push({id:nextRecId++,invId:editInvId||nextInvId,name:name.toUpperCase(),father:v(id+'-father').trim().toUpperCase(),pnum:v(id+'-pnum').trim().toUpperCase(),ptype:v(id+'-ptype')||'ADT',bed:v(id+'-bed')||'with',dob:v(id+'-dob'),exp:v(id+'-exp'),apply:v('r-apply'),depdate:v('r-depdate'),cus:cus,sup:v('r-sup'),grp:v('r-grp'),visa:v('r-visa'),pkg:'',period:v('r-period')||'',allot:v('r-allot')||'',amount:v('r-amount')||0,acc:$('r-acc').checked,remarks:v(id+'-remarks').trim(),phone:v(id+'-phone').trim(),ret:v(id+'-ret')||'',retIssued:v(id+'-retiss')||'',retPnr:v(id+'-retpnr').trim().toUpperCase(),retTk:v(id+'-rettk').trim().toUpperCase(),retNote:v(id+'-retnote').trim(),addedOn:new Date().toLocaleDateString('en-GB')});}
   if(typeof hcStamp==='function')hcStamp(newRecs);
+  (function(){ var t=$('r-tkt')?v('r-tkt'):''; if(t==='us'||t==='agent') newRecs.forEach(function(r){ r.tkt=t; }); })();   /* flight ticket: with us, or self = the agent's own ticket */
   if(editInvId){ var _old={}; RECS.forEach(function(r){ if((r.invId||r.id)===editInvId) _old[(r.pnum||'')+'|'+(r.name||'')]=r; }); newRecs.forEach(function(r){ var o=_old[(r.pnum||'')+'|'+r.name]; if(o){ if(o.retNone) r.retNone=true; if(!r.addedOn&&o.addedOn) r.addedOn=o.addedOn; if(o.arr&&!r.arr) r.arr=o.arr; } }); }
   // duplicate passport check (before saving)
   var seenP={};
@@ -3395,9 +3397,9 @@ function editRec(id){
   var invId=rec.invId||rec.id;var invRecs=RECS.filter(function(r){return(r.invId||r.id)===invId;});
   editInvId=invId;paxCounter=0;nav('new-rec',null);populateRecSelects(invRecs[0].grp||'');
   sv('r-cus',invRecs[0].cus||'');sv('r-sup',invRecs[0].sup||'');sv('r-grp',invRecs[0].grp||'');
-  sv('r-visa',invRecs[0].visa||'Pending');sv('r-apply',invRecs[0].apply||'');sv('r-depdate',invRecs[0].depdate||'');sv('r-period',invRecs[0].period||'');sv('r-amount',invRecs[0].amount||'');$('r-acc').checked=!!invRecs[0].acc;
+  sv('r-visa',invRecs[0].visa||'Pending');sv('r-apply',invRecs[0].apply||'');sv('r-depdate',invRecs[0].depdate||'');sv('r-period',invRecs[0].period||'');sv('r-amount',invRecs[0].amount||'');$('r-acc').checked=!!invRecs[0].acc; if($('r-tkt'))sv('r-tkt',(invRecs[0].tkt==='us'||invRecs[0].tkt==='agent')?invRecs[0].tkt:'');
   if(typeof populateAllotSelects==='function'){populateAllotSelects(invRecs[0].allot||'');}
-  showHdrApply();showHdrDep();showHdrPeriod(); if(typeof hcLoad==='function')hcLoad(invRecs[0]);
+  showHdrApply();showHdrDep();showHdrPeriod(); if(typeof showHdrGrp==='function')showHdrGrp(); if(typeof hcLoad==='function')hcLoad(invRecs[0]);
   $('rec-form-title').textContent='Edit Invoice — INV-'+String(invId).padStart(4,'0');$('save-btn-txt').textContent='Update Invoice';$('inv-num').textContent='INV-'+String(invId).padStart(4,'0');
   $('pax-blocks-container').innerHTML='';invRecs.forEach(function(r){addPaxBlock(r);});
 }
@@ -3410,6 +3412,9 @@ function delRec(id){
 }
 function clearInvoice(){editInvId=null;startNewInvoice();}
 function filterRecs(){RF.search=v('rec-search')||'';renderRecs();}
+/* flight ticket of this passenger: 'us' = with us, 'agent' = self, the agent's own ticket (set on the invoice in Add Passengers) */
+function tktLabel(r){ var t=r&&r.tkt; return t==='us'?'With us':(t==='agent'?'Self':''); }
+function tktTag(r){ var t=r&&r.tkt; return t==='us'?'<span class="pill p-ok" style="font-size:10px">With us</span>':(t==='agent'?'<span class="pill" style="font-size:10px;background:#FDF2E4;color:#B7791F">Self</span>':'<span style="color:var(--text3)">—</span>'); }
 /* a group's flights in words for office screens: PNR, going, return (as stored on the group) */
 function grpDetailLine(g){ if(!g) return null; var MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
   var iso=function(x){ x=String(x||'').slice(0,10); return /^\d{4}-\d{2}-\d{2}$/.test(x)?x:''; }, d=function(x){ x=iso(x); if(!x) return ''; var t=new Date(x+'T12:00:00'); return DOW[t.getDay()]+' '+x.slice(8)+' '+MON[+x.slice(5,7)-1]+' '+x.slice(0,4); };
@@ -3418,6 +3423,9 @@ function grpDetailLine(g){ if(!g) return null; var MON=['Jan','Feb','Mar','Apr',
   var pnr=String(g.pnr||'').trim(), rf=String(g.rfnum||'').trim(), gt=tm(g.depTime,g.arrTime), bt=tm(g.retDepTime,g.retArrTime);
   var parts=['PNR '+(pnr||'\u2014'), 'Going '+(go||'\u2014')+(gt?', '+gt:''), 'Return '+(rf?rf+' ':'')+(back||'\u2014')+(bt?', '+bt:'')]; if(days!=null&&!bad) parts.push(days+' days');
   return {parts:parts, bad:bad, route:(g.from&&g.to)?(String(g.from)+' \u2192 '+String(g.to)):''}; }
+/* Add Passengers: the chosen airline group's PNR and dates under the box */
+function showHdrGrp(){ var o=$('r-grp-info'); if(!o) return; var id=$('r-grp')?v('r-grp'):'', g=id?grpById(id):null, x=g?grpDetailLine(g):null; if(!x){ o.style.display='none'; o.innerHTML=''; return; }
+  o.innerHTML=(x.route?esc(x.route)+' \u00b7 ':'')+x.parts.map(function(p,i){ return i===0?'<b>'+esc(p)+'</b>':esc(p); }).join(' \u00b7 ')+(x.bad?' <span style="color:#B03A2E;font-weight:800">\u00b7 check the return date</span>':''); o.style.display='block'; }
 function renderRecs(){
   populateRecFilters();
   var q=(RF.search||'').toLowerCase();
@@ -3433,7 +3441,7 @@ function renderRecs(){
     return true;
   });
   var tbody=$('rec-tbody');if(!tbody)return;
-  if(!list.length){tbody.innerHTML='<tr><td colspan="16"><div class="empty-state"><i class="ti ti-search"></i><p>No passengers found</p></div></td></tr>';$('rec-cnt').textContent='0 records';renderRecAccSummary([]);syncSelAll([]);return;}
+  if(!list.length){tbody.innerHTML='<tr><td colspan="17"><div class="empty-state"><i class="ti ti-search"></i><p>No passengers found</p></div></td></tr>';$('rec-cnt').textContent='0 records';renderRecAccSummary([]);syncSelAll([]);return;}
   var today=new Date();var in6m=new Date(today.getFullYear(),today.getMonth()+6,today.getDate());
   tbody.innerHTML=list.map(function(r,i){
     var g=r.grp?grpById(r.grp):null;var expWarn=r.exp&&new Date(r.exp)<=in6m;
@@ -3464,6 +3472,7 @@ function renderRecs(){
       '<td style="font-size:11px">'+fmtDate(r.apply)+'</td>'+
       '<td><span class="pill p-teal" style="font-size:10px">'+esc(r.cus||'—')+'</span></td>'+
       '<td style="font-size:11px">'+(g?esc(g.airline)+' '+esc(g.fnum):'—')+'</td>'+
+      '<td>'+tktTag(r)+'</td>'+
       '<td>'+vp(r.visa)+'</td>'+
       '<td><span onclick="toggleAcc('+r.id+')" style="cursor:pointer" title="Click to toggle Posted in Accounts">'+(r.acc?'<span class="pill p-ok" style="font-size:10px">✓ Posted</span>':'<span class="pill p-red" style="font-size:10px">⏳ Pending</span>')+'</span></td>'+
       '<td style="display:flex;gap:1px">'+
@@ -3481,6 +3490,7 @@ function viewRec(id){
   var r=RECS.find(function(x){return x.id===id;});if(!r)return;
   var g=r.grp?grpById(r.grp):null;$('mv-title').textContent=r.name;
   var rows=[['Passenger Name',esc(r.name)],["Father Name",esc(r.father||'—')],['Type','<span style="font-weight:800;color:var(--teal-d)">'+(r.ptype||'ADT')+'</span>'+(r.bed==='without'?' <span class="pill" style="background:#FDF2E4;color:#B7791F">Without Bed</span>':'')],['Passport Number','<span style="font-family:monospace;font-weight:700;color:var(--teal-d);letter-spacing:1px">'+esc(r.pnum||'—')+'</span>'],['Date of Birth',r.dob?fmtDate(r.dob)+' ('+calcAge(r.dob)+')':'—'],['Passport Expiry',fmtDate(r.exp)],['Visa Apply Date',fmtDate(r.apply)],['Flight Date','<span style="color:var(--teal-d);font-weight:700">'+(r.depdate?'✈ '+fmtDate(r.depdate):'—')+'</span>'],['Customer',esc(r.cus||'—')],['Supplier',esc(r.sup||'—')],['Group',g?esc(g.airline)+' '+esc(g.fnum)+' ('+fmtDate(g.dep)+')':'—'],['Invoice #',r.invId?'INV-'+String(r.invId).padStart(4,'0'):'—'],['Visa Status',vp(r.visa)],['Package',esc(r.pkg||'—')],['Period',esc(r.period||'—')],['Hotel Voucher',(function(){var a=(typeof allotById==='function')?allotById(r.allot):null;if(!a)return '—';var p=[];if(a.mkHotel)p.push('🕋 '+esc(a.mkHotel));if(a.mdHotel)p.push('🕌 '+esc(a.mdHotel));return p.join(' · ')+(a.days?' · '+a.days+' Days':'')+' · '+allotRoomLabel(a.room)+' · valid '+fmtDate(a.from)+'–'+fmtDate(a.to);})()],['Hotels',(typeof hcViewHotels==='function')?hcViewHotels(r):'\u2014'],['Hotel cost \u00b7 office',(typeof hcViewCost==='function')?hcViewCost(r):'\u2014'],['Amount',fmtPKR(r.amount)],['Accounts',r.acc?'<span class="pill p-ok">✓ Posted</span>':'<span class="pill p-red">Unposted</span>'],['Remarks',esc(r.remarks||'—')]];
+  rows.push(['Flight ticket',tktLabel(r)||'—']);
   $('mv-body').innerHTML='<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px">'+rows.map(function(row){return '<div style="padding:8px 10px;background:var(--bg4);border-radius:8px"><div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:2px">'+row[0]+'</div><div style="font-weight:600">'+row[1]+'</div></div>';}).join('')+'</div>';
   $('mv-edit-btn').onclick=function(){closeM('m-view');editRec(id);};
   $('mv-print-btn').onclick=function(){closeM('m-view');printInvoiceById(r.invId||0,'customer');};
@@ -4862,7 +4872,7 @@ function printPassengerList(mode){
   var rows=list.map(function(r,i){
     var g=r.grp?grpById(r.grp):null;
     var extraCells = isOffice ? '<td style="padding:9px 11px;color:#5A5072">'+esc(r.sup||'—')+'</td><td style="padding:9px 11px;text-align:right;font-weight:600">'+(r.amount?fmtPKR(Math.round(recShare(r))):'—')+'</td><td style="padding:9px 11px;text-align:center;font-weight:600;color:'+(r.acc?'#1e8449':'#c0392b')+'">'+(r.acc?'YES':'NO')+'</td>' : '';
-    return '<tr style="border-bottom:1px solid #DCEDE3"><td style="padding:9px 11px;color:#8A9690">'+(i+1)+'</td><td style="padding:9px 11px;font-weight:500">'+esc(r.name)+'</td><td style="padding:9px 11px;color:#5A5072">'+esc(r.father||'—')+'</td><td style="padding:9px 11px;color:#5A5072">'+fmtDate(r.dob)+'</td><td style="padding:9px 11px;color:#5A5072">'+fmtDate(r.exp)+'</td><td style="padding:9px 11px;color:#5A5072">'+esc(r.phone||'—')+'</td><td style="padding:9px 11px;color:#5A5072">'+esc(r.cus||'—')+'</td><td style="padding:9px 11px;color:#5A5072">'+(g?esc(g.airline+' '+g.fnum):'—')+'</td><td style="padding:9px 11px;color:#5A5072">'+esc(r.visa||'—')+'</td>'+extraCells+'</tr>';
+    return '<tr style="border-bottom:1px solid #DCEDE3"><td style="padding:9px 11px;color:#8A9690">'+(i+1)+'</td><td style="padding:9px 11px;font-weight:500">'+esc(r.name)+'</td><td style="padding:9px 11px;color:#5A5072">'+esc(r.father||'—')+'</td><td style="padding:9px 11px;color:#5A5072">'+fmtDate(r.dob)+'</td><td style="padding:9px 11px;color:#5A5072">'+fmtDate(r.exp)+'</td><td style="padding:9px 11px;color:#5A5072">'+esc(r.phone||'—')+'</td><td style="padding:9px 11px;color:#5A5072">'+esc(r.cus||'—')+'</td><td style="padding:9px 11px;color:#5A5072">'+(g?esc(g.airline+' '+g.fnum):'—')+'</td><td style="padding:9px 11px;color:#5A5072">'+(tktLabel(r)||'—')+'</td><td style="padding:9px 11px;color:#5A5072">'+esc(r.visa||'—')+'</td>'+extraCells+'</tr>';
   }).join('');
 
   // Summary stats
@@ -4881,7 +4891,7 @@ function printPassengerList(mode){
     buildPrintHeader(isOffice ? 'Passenger List · Office' : 'Passenger List')+
     summaryBlock+
     '<table style="width:100%;border-collapse:collapse;font-size:12px">'+
-      '<thead><tr style="background:#DCEDE3"><th style="padding:9px 11px;text-align:left;color:#1F5A3E;font-size:10px;font-weight:600;letter-spacing:0.5px">#</th><th style="padding:9px 11px;text-align:left;color:#1F5A3E;font-size:10px;font-weight:600;letter-spacing:0.5px">NAME</th><th style="padding:9px 11px;text-align:left;color:#1F5A3E;font-size:10px;font-weight:600;letter-spacing:0.5px">FATHER</th><th style="padding:9px 11px;text-align:left;color:#1F5A3E;font-size:10px;font-weight:600;letter-spacing:0.5px">DOB</th><th style="padding:9px 11px;text-align:left;color:#1F5A3E;font-size:10px;font-weight:600;letter-spacing:0.5px">PP EXPIRY</th><th style="padding:9px 11px;text-align:left;color:#1F5A3E;font-size:10px;font-weight:600;letter-spacing:0.5px">PHONE</th><th style="padding:9px 11px;text-align:left;color:#1F5A3E;font-size:10px;font-weight:600;letter-spacing:0.5px">CUSTOMER</th><th style="padding:9px 11px;text-align:left;color:#1F5A3E;font-size:10px;font-weight:600;letter-spacing:0.5px">GROUP</th><th style="padding:9px 11px;text-align:left;color:#1F5A3E;font-size:10px;font-weight:600;letter-spacing:0.5px">VISA</th>'+extraHdr+'</tr></thead>'+
+      '<thead><tr style="background:#DCEDE3"><th style="padding:9px 11px;text-align:left;color:#1F5A3E;font-size:10px;font-weight:600;letter-spacing:0.5px">#</th><th style="padding:9px 11px;text-align:left;color:#1F5A3E;font-size:10px;font-weight:600;letter-spacing:0.5px">NAME</th><th style="padding:9px 11px;text-align:left;color:#1F5A3E;font-size:10px;font-weight:600;letter-spacing:0.5px">FATHER</th><th style="padding:9px 11px;text-align:left;color:#1F5A3E;font-size:10px;font-weight:600;letter-spacing:0.5px">DOB</th><th style="padding:9px 11px;text-align:left;color:#1F5A3E;font-size:10px;font-weight:600;letter-spacing:0.5px">PP EXPIRY</th><th style="padding:9px 11px;text-align:left;color:#1F5A3E;font-size:10px;font-weight:600;letter-spacing:0.5px">PHONE</th><th style="padding:9px 11px;text-align:left;color:#1F5A3E;font-size:10px;font-weight:600;letter-spacing:0.5px">CUSTOMER</th><th style="padding:9px 11px;text-align:left;color:#1F5A3E;font-size:10px;font-weight:600;letter-spacing:0.5px">GROUP</th><th style="padding:9px 11px;text-align:left;color:#1F5A3E;font-size:10px;font-weight:600;letter-spacing:0.5px">TICKET</th><th style="padding:9px 11px;text-align:left;color:#1F5A3E;font-size:10px;font-weight:600;letter-spacing:0.5px">VISA</th>'+extraHdr+'</tr></thead>'+
       '<tbody>'+rows+'</tbody>'+
     '</table>'+
     buildPrintFooter()+
@@ -12883,7 +12893,7 @@ window.dzShowWorking=function(mkHotel, mdHotel, roomKey){
    ═══════════════════════════════════════════════════════════════════ */
 (function(){
 'use strict';
-var BUILD='v161-update';
+var BUILD='v162-update';
 window.AS_BUILD=BUILD;
 try{ console.log('%cAl Saudia build '+BUILD+' loaded','background:#1F5A3E;color:#fff;padding:3px 9px;border-radius:4px;font-weight:700'); }catch(e){}
 
