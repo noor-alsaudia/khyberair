@@ -3680,14 +3680,15 @@ function allotAgentRate(a,u){var sh=(a.share&&a.share[u.uid])||{};var adj=(sh.ad
 function allotAgentSee(){var el=$('a-share');if(!el)return;var L=allotAgents(),a={rate:v('a-rate'),cost:v('a-cost'),pax:v('a-pax'),room:v('a-room'),days:v('a-days'),n1:v('a-n1'),n2:v('a-n2'),n3:v('a-n3'),mkHotel:v('a-mk-hotel'),mdHotel:v('a-md-hotel'),stay:v('a-stay'),from:v('a-from')};
   el.querySelectorAll('.vc-ag').forEach(function(d){var uid=d.getAttribute('data-uid'),u=L.find(function(x){return x.uid===uid;}),box=d.querySelector('.vc-adj'),see=d.querySelector('.vc-see');if(!box||!see)return;
     var table=false;try{var g=window.PROMO&&(PROMO.sheet().agents||{})[uid];table=!!(g&&g.all&&PROMO.inPromo(a));}catch(e){}
-    box.disabled=table;if(table){box.value='';see.className='vc-see';see.textContent='Price from the Sub-agent access table';return;}
-    var def=allotAdjAccount(u,a.room);if(!box.getAttribute('data-own')&&document.activeElement!==box)box.value=allotAdjText(def);
-    var typed=allotAdjNum(box.value),adj=box.getAttribute('data-own')?(typed==null?def:typed):def,base=allotNum(a.rate),n=allotNights(a),occ=ALLOT_OCC[a.room]||1;
+    var own=!!box.getAttribute('data-own'),on=d.querySelector('.vc-on').checked;box.disabled=false;box.placeholder=table?'+ / \u2212':'';
+    if(table&&!own){if(document.activeElement!==box)box.value='';see.className='vc-see';see.textContent='Now: price from the Sub-agent access table. Type +2, \u22122 or 0 to give your own rate';return;}
+    var def=table?0:allotAdjAccount(u,a.room);if(!own&&document.activeElement!==box)box.value=allotAdjText(def);
+    var typed=allotAdjNum(box.value),adj=own?(typed==null?def:typed):def,base=allotNum(a.rate),n=allotNights(a),occ=ALLOT_OCC[a.room]||1;
     if(!base||!n){see.className='vc-see';see.textContent=base?'Choose the number of days':'Type your selling rate';return;}
     var r=allotRateWith(a,adj),cpp=(parseInt(a.pax)||0)?allotNum(a.cost)/(parseInt(a.pax)||1):0,low=cpp&&r<cpp-0.005;
     var how=adj?allotSar(base)+(adj>0?' + ':' \u2212 ')+Math.abs(adj)+' \u00d7 '+n+' nights'+(occ>1?' \u00f7 '+occ:''):'your rate, no + or \u2212';
     if(box.getAttribute('data-own')&&typed==null&&String(box.value).trim())how='not a number: account figure used';
-    see.className='vc-see'+(low?' low':(adj>0?' plus':(adj<0?' minus':'')));see.innerHTML='Sees <b>'+allotSar(r)+' SAR</b> <small>'+how+(low?' \u00b7 below your cost':'')+'</small>';});}
+    see.className='vc-see'+(low?' low':(adj>0?' plus':(adj<0?' minus':'')));see.innerHTML=(on?'Sees <b>':'Not ticked \u00b7 would see <b>')+allotSar(r)+' SAR</b> <small>'+how+(table?' \u00b7 instead of the access table price':'')+(low?' \u00b7 below your cost':'')+'</small>';});}
 (function(){function later(){setTimeout(function(){try{allotAgentSee();}catch(e){}},30);}
   document.addEventListener('input',function(ev){var t=ev.target;if(!t)return;if(t.classList&&t.classList.contains('vc-adj')){t.setAttribute('data-own',String(t.value).trim()?'1':'');allotAgentSee();}else if(/^a-/.test(t.id||''))later();});
   document.addEventListener('change',function(ev){var t=ev.target;if(!t)return;if(/^a-/.test(t.id||'')||(t.classList&&(t.classList.contains('vc-on')||t.classList.contains('vc-adj'))))later();});
@@ -13004,7 +13005,7 @@ window.dzShowWorking=function(mkHotel, mdHotel, roomKey){
    ═══════════════════════════════════════════════════════════════════ */
 (function(){
 'use strict';
-var BUILD='v166-update';
+var BUILD='v167-update';
 window.AS_BUILD=BUILD;
 try{ console.log('%cAl Saudia build '+BUILD+' loaded','background:#1F5A3E;color:#fff;padding:3px 9px;border-radius:4px;font-weight:700'); }catch(e){}
 
@@ -16271,6 +16272,7 @@ body.ag-mode #aic-fab,body.ag-mode #aic-panel,body.ag-mode .aic-panel{display:no
      Real cost only when the office ticked "also show my real cost" for that agent. */
   function agentVchFor(u){ if(typeof allotCalc!=='function') return null; var party=partyKey(u.agent&&u.agent.party), list={}, n=0;
     (window.ALLOTS||[]).forEach(function(a){ var sh=a&&((window.PROMO&&PROMO.access)?PROMO.access(a,u.uid):(a.share&&a.share[u.uid])); if(!sh) return; var c=allotCalc(a), sold=allotSold(a.id); if(c.pax-sold<=0) return;   /* a sold-out voucher is never sent to an agent */
+      var sv1=a.share&&a.share[u.uid]; if(sh.all&&sv1&&sv1.adj!=null&&isFinite(parseFloat(sv1.adj))) sh={cost:!!sv1.cost};   /* v167: a figure typed on the voucher wins over the access table */
       var mine=party?(window.RECS||[]).filter(function(r){ return String(r.allot)===String(a.id)&&r.bed!=='without'&&partyKey(r.cus)===party; }).length:0;
       var o={ id:a.id, mk:a.mkHotel||'', md:a.mdHotel||'', days:a.days||0, from:a.from||'', to:a.to||'', room:a.room||'', pax:c.pax, sold:sold, left:c.pax-sold, mine:mine, rate:c.rate, ref:a.ref||'' };
       if(sh.cost&&c.cost){ o.cost=c.cost; o.costPP=Math.round(c.pp*100)/100; }
@@ -17730,7 +17732,7 @@ body.ag-mode #aic-fab,body.ag-mode #aic-panel,body.ag-mode .aic-panel{display:no
 .vc-ag{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding:7px 8px;border-radius:8px}
 .vc-ag+.vc-ag{border-top:1px dashed #E3EBE8}.vc-ag label{display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;margin:0}
 .vc-ag .vc-c{font-size:12px;color:#6B7B75;display:none}.vc-ag.on{background:#EEF7F3}.vc-ag.on .vc-c{display:flex}
-.vc-ag input{width:16px;height:16px;flex:none}.vc-ag .vc-pm{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.vc-ag input.vc-adj{width:76px;height:32px;margin:0;padding:0 8px;text-align:center;font-weight:700;border:1px solid #C9A24B;border-radius:8px;background:#FFFCF2}.vc-ag input.vc-adj:disabled{background:#F1F3F2;border-color:#DDE4E1}.vc-ag:not(.on) .vc-pm{opacity:.45}.vc-ag .vc-see{font-size:12.5px;color:#51655C}.vc-ag .vc-see b{font-size:16px;color:#16261F}.vc-ag .vc-see.plus b{color:#0F6B47}.vc-ag .vc-see.minus b{color:#8A5A0C}.vc-ag .vc-see.low,.vc-ag .vc-see.low b{color:#B03A2E}.vc-ag .vc-see small{color:inherit}
+.vc-ag input{width:16px;height:16px;flex:none}.vc-ag .vc-pm{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.vc-ag input.vc-adj{width:76px;height:32px;margin:0;padding:0 8px;text-align:center;font-weight:700;border:1px solid #C9A24B;border-radius:8px;background:#FFFCF2}.vc-ag input.vc-adj:disabled{background:#F1F3F2;border-color:#DDE4E1}.vc-ag label b{font-size:14.5px;min-width:150px}.vc-ag .vc-see{font-size:14px;color:#3F5249}.vc-ag .vc-see small{font-size:13px}.vc-ag .vc-see b{font-size:19px;color:#16261F}.vc-ag .vc-see.plus b{color:#0F6B47}.vc-ag .vc-see.minus b{color:#8A5A0C}.vc-ag .vc-see.low,.vc-ag .vc-see.low b{color:#B03A2E}.vc-ag .vc-see small{color:inherit}
 </style>
 <style id="v104-rooms-css">
 .rm-box{border:1px dashed #BFD3C6;background:#fff;border-radius:10px;padding:10px 12px;margin:0 0 12px}
