@@ -3658,17 +3658,41 @@ function allotSplitHtml(a){var c=allotCalc(a),lab=allotRoomLabel(a.room);
   if(c.rate){h+='<div><small>Your rate per person</small><b>'+allotSar(c.rate)+' SAR</b>'+(c.occ>1?'<em>'+allotSar(c.rate*c.occ)+' per '+lab+' room</em>':'')+'</div>'+
     '<div class="'+(c.profitPP<0?'neg':'pos')+'"><small>'+(c.profitPP<0?'Loss':'Margin')+' per person</small><b>'+allotSar(Math.abs(c.profitPP))+' SAR</b><em>'+allotSar(Math.abs(c.profitPP)*c.pax)+' on '+c.pax+' people</em></div>';}
   return h;}
-function allotSplit(){var el=$('a-split');if(!el)return;el.innerHTML=allotSplitHtml({pax:v('a-pax'),cost:v('a-cost'),rate:v('a-rate'),room:v('a-room')});}
+function allotSplit(){var el=$('a-split');if(!el)return;el.innerHTML=allotSplitHtml({pax:v('a-pax'),cost:v('a-cost'),rate:v('a-rate'),room:v('a-room')});allotAgentSee();}
 function allotAgents(){return (window.USERS||[]).filter(function(u){return u&&u.role==='agent'&&u.uid&&u.status!=='disabled'&&u.status!=='inactive';});}
 function allotShareFill(share){var el=$('a-share');if(!el)return;share=share||{};var L=allotAgents();
   if(!L.length){el.innerHTML='<span class="vc-hint">No sub-agent account yet. Add one in Settings → Staff accounts.</span>';return;}
   el.innerHTML=L.map(function(u){var on=!!share[u.uid],c=on&&!!share[u.uid].cost,nm=(u.agent&&u.agent.company)||u.name||u.username||'Sub-agent';
     return '<div class="vc-ag" data-uid="'+esc(u.uid)+'"><label><input type="checkbox" class="vc-on"'+(on?' checked':'')+' onchange="this.closest(\'.vc-ag\').classList.toggle(\'on\',this.checked)"> <b>'+esc(nm)+'</b></label>'+
+      '<span class="vc-pm"><input type="text" class="vc-adj" inputmode="text" autocomplete="off" aria-label="Plus or minus SAR for this agent" data-own="'+(on&&share[u.uid].adj!=null?'1':'')+'" value="'+(on&&share[u.uid].adj!=null?allotAdjText(share[u.uid].adj):'')+'"><span class="vc-see"></span></span>'+
       '<label class="vc-c"><input type="checkbox" class="vc-cost"'+(c?' checked':'')+'> also show my real cost (partner)</label>'+
       '</div>';}).join('')+
-    '<div class="vc-hint" style="margin-top:6px">A chosen agent sees: hotels, dates, room, people bought / sold / left and your rate. Supplier and notes are never shown. Promo prices are set in Promo hotels → Sub-agent access.</div>';
-  el.querySelectorAll('.vc-ag').forEach(function(d){d.classList.toggle('on',d.querySelector('.vc-on').checked);});}
-function allotShareRead(){var o={},el=$('a-share');if(!el)return o;el.querySelectorAll('.vc-ag').forEach(function(d){if(d.querySelector('.vc-on').checked)o[d.getAttribute('data-uid')]={cost:d.querySelector('.vc-cost').checked,calc:!!(d.querySelector('.vc-calc')||{checked:true}).checked,pct:Math.max(0,Math.min((window.PROMO?parseFloat(PROMO.sheet().pct)||0:100),parseFloat((d.querySelector('.vc-pct')||{}).value)||0))};});return o;}
+    '<div class="vc-hint" style="margin-top:6px">A chosen agent sees: hotels, dates, room, people bought / sold / left and your rate with the + or − shown here (SAR a night; a room figure is shared by the people in the room). The box starts with the figure on the agent’s account. Supplier and notes are never shown. Promo prices are set in Promo hotels → Sub-agent access.</div>';
+  el.querySelectorAll('.vc-ag').forEach(function(d){d.classList.toggle('on',d.querySelector('.vc-on').checked);});allotAgentSee();}
+/* v166: plus or minus per agent on a voucher. adj = SAR a night (per person for sharing, per room otherwise), + means the agent pays more */
+function allotAdjNum(t){t=String(t==null?'':t).replace(/[\u2212\u2012\u2013\u2014]/g,'-').replace(/\s+/g,'');if(!/^[+-]?\d+(\.\d+)?$/.test(t))return null;var n=parseFloat(t);return Math.abs(n)<=999?n:null;}
+function allotAdjText(n){n=parseFloat(n)||0;return n>0?'+'+n:String(n);}
+function allotAdjAccount(u,room){var g=(u&&u.agent)||{},d=parseFloat(room==='sharing'?g.shareDisc:g.roomDisc);return isFinite(d)&&d?-d:0;}
+function allotAdjOwn(d){var x=d.querySelector('.vc-adj');return x&&x.getAttribute('data-own')?allotAdjNum(x.value):null;}
+function allotNights(a){try{if(window.PROMO&&PROMO.nights)return PROMO.nights(a).total;}catch(e){}return (parseInt(a.n1)||0)+(parseInt(a.n2)||0)+(parseInt(a.n3)||0)||parseInt(a.days)||0;}
+function allotRateWith(a,adj){var base=allotNum(a.rate);if(!adj||!base)return base;return Math.round(Math.max(0,base+adj*allotNights(a)/(ALLOT_OCC[a.room]||1))*100)/100;}
+function allotAgentRate(a,u){var sh=(a.share&&a.share[u.uid])||{};var adj=(sh.adj!=null&&isFinite(parseFloat(sh.adj)))?parseFloat(sh.adj):allotAdjAccount(u,a.room);return allotRateWith(a,adj);}
+function allotAgentSee(){var el=$('a-share');if(!el)return;var L=allotAgents(),a={rate:v('a-rate'),cost:v('a-cost'),pax:v('a-pax'),room:v('a-room'),days:v('a-days'),n1:v('a-n1'),n2:v('a-n2'),n3:v('a-n3'),mkHotel:v('a-mk-hotel'),mdHotel:v('a-md-hotel'),stay:v('a-stay'),from:v('a-from')};
+  el.querySelectorAll('.vc-ag').forEach(function(d){var uid=d.getAttribute('data-uid'),u=L.find(function(x){return x.uid===uid;}),box=d.querySelector('.vc-adj'),see=d.querySelector('.vc-see');if(!box||!see)return;
+    var table=false;try{var g=window.PROMO&&(PROMO.sheet().agents||{})[uid];table=!!(g&&g.all&&PROMO.inPromo(a));}catch(e){}
+    box.disabled=table;if(table){box.value='';see.className='vc-see';see.textContent='Price from the Sub-agent access table';return;}
+    var def=allotAdjAccount(u,a.room);if(!box.getAttribute('data-own')&&document.activeElement!==box)box.value=allotAdjText(def);
+    var typed=allotAdjNum(box.value),adj=box.getAttribute('data-own')?(typed==null?def:typed):def,base=allotNum(a.rate),n=allotNights(a),occ=ALLOT_OCC[a.room]||1;
+    if(!base||!n){see.className='vc-see';see.textContent=base?'Choose the number of days':'Type your selling rate';return;}
+    var r=allotRateWith(a,adj),cpp=(parseInt(a.pax)||0)?allotNum(a.cost)/(parseInt(a.pax)||1):0,low=cpp&&r<cpp-0.005;
+    var how=adj?allotSar(base)+(adj>0?' + ':' \u2212 ')+Math.abs(adj)+' \u00d7 '+n+' nights'+(occ>1?' \u00f7 '+occ:''):'your rate, no + or \u2212';
+    if(box.getAttribute('data-own')&&typed==null&&String(box.value).trim())how='not a number: account figure used';
+    see.className='vc-see'+(low?' low':(adj>0?' plus':(adj<0?' minus':'')));see.innerHTML='Sees <b>'+allotSar(r)+' SAR</b> <small>'+how+(low?' \u00b7 below your cost':'')+'</small>';});}
+(function(){function later(){setTimeout(function(){try{allotAgentSee();}catch(e){}},30);}
+  document.addEventListener('input',function(ev){var t=ev.target;if(!t)return;if(t.classList&&t.classList.contains('vc-adj')){t.setAttribute('data-own',String(t.value).trim()?'1':'');allotAgentSee();}else if(/^a-/.test(t.id||''))later();});
+  document.addEventListener('change',function(ev){var t=ev.target;if(!t)return;if(/^a-/.test(t.id||'')||(t.classList&&(t.classList.contains('vc-on')||t.classList.contains('vc-adj'))))later();});
+  document.addEventListener('click',function(ev){if($('a-share'))later();});})();
+function allotShareRead(){var o={},el=$('a-share');if(!el)return o;el.querySelectorAll('.vc-ag').forEach(function(d){if(d.querySelector('.vc-on').checked)o[d.getAttribute('data-uid')]={cost:d.querySelector('.vc-cost').checked,calc:!!(d.querySelector('.vc-calc')||{checked:true}).checked,adj:allotAdjOwn(d),pct:Math.max(0,Math.min((window.PROMO?parseFloat(PROMO.sheet().pct)||0:100),parseFloat((d.querySelector('.vc-pct')||{}).value)||0))};});return o;}
 function allotShareNames(a){var sh=a.share||{},L=allotAgents();return Object.keys(sh).map(function(uid){var u=L.find(function(x){return x.uid===uid;});return u?((u.agent&&u.agent.company)||u.name||u.username)+(sh[uid].pct?' '+sh[uid].pct+'%':'')+(sh[uid].cost?' (cost)':''):null;}).filter(Boolean);}
 function saveAllot(){
   var mkH=v('a-mk-hotel'),mdH=v('a-md-hotel'),from=v('a-from'),to=v('a-to'),pax=parseInt(v('a-pax'))||0;
@@ -12980,7 +13004,7 @@ window.dzShowWorking=function(mkHotel, mdHotel, roomKey){
    ═══════════════════════════════════════════════════════════════════ */
 (function(){
 'use strict';
-var BUILD='v165-update';
+var BUILD='v166-update';
 window.AS_BUILD=BUILD;
 try{ console.log('%cAl Saudia build '+BUILD+' loaded','background:#1F5A3E;color:#fff;padding:3px 9px;border-radius:4px;font-weight:700'); }catch(e){}
 
@@ -16250,6 +16274,7 @@ body.ag-mode #aic-fab,body.ag-mode #aic-panel,body.ag-mode .aic-panel{display:no
       var mine=party?(window.RECS||[]).filter(function(r){ return String(r.allot)===String(a.id)&&r.bed!=='without'&&partyKey(r.cus)===party; }).length:0;
       var o={ id:a.id, mk:a.mkHotel||'', md:a.mdHotel||'', days:a.days||0, from:a.from||'', to:a.to||'', room:a.room||'', pax:c.pax, sold:sold, left:c.pax-sold, mine:mine, rate:c.rate, ref:a.ref||'' };
       if(sh.cost&&c.cost){ o.cost=c.cost; o.costPP=Math.round(c.pp*100)/100; }
+      if(!sh.all&&typeof allotAgentRate==='function') o.rate=allotAgentRate(a,u);   /* v166: this agent's plus or minus is part of the rate; the figure itself is not sent */
       if(sh.all) delete o.rate;   /* access from the promo table: the agent only ever gets finished PKR prices, never a SAR rate */
       try{ var pc=Math.max(0,Math.min(num(sh.pct,0),num(PROMO.sheet().pct,0)));   /* an agent can never get more than the office's own % — never below cost */
         var P0=PROMO.sheet(), ov=(sh.so!=null||sh.ro!=null)?{shareOff:Math.max(0,Math.min(num(sh.so,P0.shareOff),P0.shareOff)),roomOff:Math.max(0,Math.min(num(sh.ro,P0.roomOff),P0.roomOff))}:null; var q=(window.PROMO&&sh.all&&sh.calc!==false)?PROMO.quote(a,pc,null,ov):null;   /* promo prices come only from the Sub-agent access table */ if(q&&q.any){ o.pr={}; ['sharing','quad','triple','double'].forEach(function(t){ if(q.pp[t]!=null) o.pr[t]=q.pp[t]; });
@@ -17705,7 +17730,7 @@ body.ag-mode #aic-fab,body.ag-mode #aic-panel,body.ag-mode .aic-panel{display:no
 .vc-ag{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding:7px 8px;border-radius:8px}
 .vc-ag+.vc-ag{border-top:1px dashed #E3EBE8}.vc-ag label{display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;margin:0}
 .vc-ag .vc-c{font-size:12px;color:#6B7B75;display:none}.vc-ag.on{background:#EEF7F3}.vc-ag.on .vc-c{display:flex}
-.vc-ag input{width:16px;height:16px;flex:none}
+.vc-ag input{width:16px;height:16px;flex:none}.vc-ag .vc-pm{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.vc-ag input.vc-adj{width:76px;height:32px;margin:0;padding:0 8px;text-align:center;font-weight:700;border:1px solid #C9A24B;border-radius:8px;background:#FFFCF2}.vc-ag input.vc-adj:disabled{background:#F1F3F2;border-color:#DDE4E1}.vc-ag:not(.on) .vc-pm{opacity:.45}.vc-ag .vc-see{font-size:12.5px;color:#51655C}.vc-ag .vc-see b{font-size:16px;color:#16261F}.vc-ag .vc-see.plus b{color:#0F6B47}.vc-ag .vc-see.minus b{color:#8A5A0C}.vc-ag .vc-see.low,.vc-ag .vc-see.low b{color:#B03A2E}.vc-ag .vc-see small{color:inherit}
 </style>
 <style id="v104-rooms-css">
 .rm-box{border:1px dashed #BFD3C6;background:#fff;border-radius:10px;padding:10px 12px;margin:0 0 12px}
