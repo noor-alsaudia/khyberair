@@ -4,7 +4,7 @@
 <script>
 /* New version of this page → every signed-in session is signed out, so the next sign-in starts on the new rates. */
 (function(){
-  var MY=175, KEY='ast4_build', CACHES=['ast4_recs','ast4_groups','ast4_allots','ast4_sales','ast4_parties','ast4_users','ast4_extras','ast4_quotes'];
+  var MY=176, KEY='ast4_build', CACHES=['ast4_recs','ast4_groups','ast4_allots','ast4_sales','ast4_parties','ast4_users','ast4_extras','ast4_quotes'];
   function get(s,k){ try{ return s.getItem(k); }catch(e){ return null; } }
   function set(s,k,v){ try{ s.setItem(k,v); }catch(e){} }
   var seen=parseInt(get(localStorage,KEY),10)||0, stale=seen<MY, first=true, busy=false, last=0;
@@ -13043,7 +13043,7 @@ window.dzShowWorking=function(mkHotel, mdHotel, roomKey){
    ═══════════════════════════════════════════════════════════════════ */
 (function(){
 'use strict';
-var BUILD='v175-update';
+var BUILD='v176-update';
 window.AS_BUILD=BUILD;
 try{ console.log('%cAl Saudia build '+BUILD+' loaded','background:#1F5A3E;color:#fff;padding:3px 9px;border-radius:4px;font-weight:700'); }catch(e){}
 
@@ -17732,7 +17732,8 @@ body.ag-mode #aic-fab,body.ag-mode #aic-panel,body.ag-mode .aic-panel{display:no
 </style>
 <script>
 /* v175: sub-agents and hotel vouchers in one place. On = the agent sees every open voucher, with its calculator.
-   His price = the selling rate of the voucher + or - the figure typed here for every night. Never under the cost of the voucher.
+   His price = the rate on the Promo hotels screen (what the voucher costs) + the figure typed here for every night:
+   sharing 460 + 2 x 20 nights = 500; quad 535 + 4 x 20 nights / 4 people = 555. Never under the cost of the voucher.
    Kept with the office data (EXTRAS.promo.va), never in the website snapshot. */
 (function(){
   var OCC={sharing:1,quad:4,triple:3,double:2}, T=['sharing','quad','triple','double'], pick='';
@@ -17749,15 +17750,15 @@ body.ag-mode #aic-fab,body.ag-mode #aic-panel,body.ag-mode .aic-panel{display:no
     else if((P.agents||{})[u.uid]&&P.agents[u.uid].all){ o.on=true; o.old=false; }
     return o; }
   function openV(a){ return !!a&&(parseInt(a.pax)||0)-allotSold(a.id)>0&&!(a.to&&String(a.to).slice(0,10)<today()); }
-  function sees(a,u,c){ c=c||cfg(u); return openV(a)&&allotNum(a.rate)>0&&(c.on||(c.old&&!!(a.share&&a.share[u.uid]))); }
-  function calc(a,u,c){ var own=a.room||'quad', occ=OCC[own]||1, sh=c.old&&a.share&&a.share[u.uid], adj=function(t){ return (sh&&sh.adj!=null&&isFinite(parseFloat(sh.adj))&&(t===own))?parseFloat(sh.adj):(t==='sharing'?c.s:c.r); };
-    var base=allotNum(a.rate), rate=allotRateWith(a,adj(own)), fl=allotFloor(a), low=!!(fl&&rate<fl-0.005); if(low) rate=fl; rate=Math.round(rate*100)/100;
-    var out={rate:rate,base:base,adj:adj(own),low:low}, N=PROMO.nights(a), n=N.total, X=window.EXTRAS||{}, kr=num(X.pkrRate); if(!n||!(kr>0)) return out;
-    var q=PROMO.quote(a,0), pn={}, stay=String(a.stay||a.from||'').slice(0,10), SH=null, any=q.any&&q.pp[own]!=null;
+  function sees(a,u,c){ c=c||cfg(u); return openV(a)&&allotNum(a.cost)>0&&(c.on||(c.old&&!!(a.share&&a.share[u.uid]))); }
+  function calc(a,u,c){ var own=a.room||'quad', occ=OCC[own]||1, adj=function(t){ return t==='sharing'?c.s:c.r; };
+    var N=PROMO.nights(a), n=N.total, X=window.EXTRAS||{}, kr=num(X.pkrRate), stay=String(a.stay||a.from||'').slice(0,10), fl=allotFloor(a), q=n?PROMO.quote(a,0):null, SH=null, any=!!(q&&q.any&&q.pp[own]!=null);
     if(any){ SH=q.sheet||PROMO.sheet(); any=stay>=SH.validFrom&&PROMO_end(stay,n)<=SH.validTo; }
-    if(any){ var net=PROMO.nightly(a,0), m0=Math.max(0,(base-q.pp[own])/n);
+    var base=any?q.pp[own]:fl, want=base+adj(own)*n/occ, low=want<Math.max(base,fl)-0.005, rate=Math.round(Math.max(want,base,fl)*100)/100;
+    var out={rate:rate,base:base,adj:adj(own),low:low}, pn={}; if(!n||!(kr>0)) return out;
+    if(any){ var net=PROMO.nightly(a,0);
       ['mk','md'].forEach(function(k){ if(!net[k]) return; pn[k]={e:{},l:{}}; ['e','l'].forEach(function(w){ T.forEach(function(t){ var x=net[k][w][t]; if(x==null||q.pp[t]==null) return;
-        var add=t===own?(rate-q.pp[own])/n:Math.max(0,m0+adj(t)/OCC[t]); pn[k][w][t]=Math.round((x+add)*kr*1e4)/1e4; }); }); }); }
+        var add=t===own?(rate-q.pp[own])/n:Math.max(0,adj(t)/OCC[t]); pn[k][w][t]=Math.round((x+add)*kr*1e4)/1e4; }); }); }); }
     else { SH={split:'9999-12-31',validFrom:'',validTo:''}; ['mk','md'].forEach(function(k){ if(!(k==='mk'?a.mkHotel:a.mdHotel)) return; pn[k]={e:{},l:{}}; pn[k].e[own]=pn[k].l[own]=Math.round(rate/n*kr*1e4)/1e4; }); }
     var V=(u.agent&&u.agent.visa)||{}, vs=(V.adt!=null&&V.adt!=='')?num(V.adt):num(X.visa!=null?X.visa:PROMO.sheet().visa);
     var plan=[], i, pr={}, sar={}; for(i=0;i<N.n1;i++) plan.push('mk'); for(i=0;i<N.n2;i++) plan.push('md'); for(i=0;i<N.n3;i++) plan.push('mk');
@@ -17769,16 +17770,18 @@ body.ag-mode #aic-fab,body.ag-mode #aic-panel,body.ag-mode .aic-panel{display:no
   function opens(){ return (window.ALLOTS||[]).filter(openV).sort(function(a,b){ return String(a.from).localeCompare(String(b.from)); }); }
   function keep(){ saveData(); try{ if(typeof CLOUD!=='undefined'&&CLOUD.enabled) CLOUD.safePush(); }catch(e){} try{ if(window.pushAgentVch) pushAgentVch(); }catch(e){} try{ renderAllots(); }catch(e){} }
   function set(u,ch){ var c=cfg(u), st=store(), g=st[u.uid]||(st[u.uid]={on:c.on}); Object.keys(ch).forEach(function(k){ if(ch[k]==null) delete g[k]; else g[k]=ch[k]; }); }
-  function draw(){ var bx=$('va-box'); if(!bx) return; var L=allotAgents(), V=opens(), R=V.filter(function(a){ return allotNum(a.rate)>0; }), bad=V.length-R.length; if(!R.some(function(a){ return String(a.id)===pick; })) pick=R[0]?String(R[0].id):'';
+  function draw(){ var bx=$('va-box'); if(!bx) return; var L=allotAgents(), V=opens(), R=V.filter(function(a){ return allotNum(a.cost)>0; }), bad=V.length-R.length; if(!R.some(function(a){ return String(a.id)===pick; })) pick=R[0]?String(R[0].id):'';
     var a=R.filter(function(x){ return String(x.id)===pick; })[0], ae=document.activeElement, fk=ae&&ae.getAttribute&&ae.getAttribute('data-k')?[ae.getAttribute('data-uid'),ae.getAttribute('data-k')]:null, top=bx.parentNode.scrollTop;
     var h='<div class="pm-top"><h2>Sub-agents</h2><button type="button" class="btn btn-sm" id="va-x"><i class="ti ti-x"></i>Close</button></div>'+
-      '<div class="pm-note">On: the agent sees all '+R.length+' open vouchers and can calculate. Your cost, supplier and the plus or minus are never shown to him.</div>'+
-      (bad?'<div class="pm-note bad">'+bad+' open voucher'+(bad===1?' has':'s have')+' no selling rate, so agents do not see '+(bad===1?'it':'them')+'. Open Edit and type the rate.</div>':'');
+      '<div class="pm-note">On: the agent sees all '+R.length+' open vouchers and can calculate. His price is the Promo hotels rate + your plus. The supplier and the plus are never shown to him.</div>'+
+      (bad?'<div class="pm-note bad">'+bad+' open voucher'+(bad===1?' has':'s have')+' no cost, so agents do not see '+(bad===1?'it':'them')+'. Open Edit and type the cost.</div>':'');
     if(!L.length){ bx.innerHTML=h+'<div class="pm-note" style="padding:14px 0">No sub-agent account yet. Add one in Settings, Staff accounts.</div>'; $('va-x').onclick=close; return; }
     h+='<div class="va-bar"><button type="button" class="btn btn-sm btn-primary" data-all="1">All on</button><button type="button" class="btn btn-sm" data-all="0">All off</button>'+(R.length?'<label>Price of voucher <select id="va-v">'+R.map(function(x){ return '<option value="'+x.id+'"'+(String(x.id)===pick?' selected':'')+'>'+E((x.ref?x.ref+' \u00b7 ':'')+allotTitle(x)+' \u00b7 '+(x.days||'')+' days \u00b7 '+(x.room||''))+'</option>'; }).join('')+'</select></label>':'')+'</div>'+
-      '<div class="agl"><div class="va-row va-h"><span>Vouchers</span><span>Sub-agent</span><span>Sharing + / \u2212<br>SAR per night</span><span>Room + / \u2212<br>SAR per night</span><span>He sees, per person</span></div>'+
+      '<div class="agl"><div class="va-row va-h"><span>Vouchers</span><span>Sub-agent</span><span>Sharing + / \u2212<br>SAR per night</span><span>Room + / \u2212<br>SAR per night</span><span>He sees, SAR per person (hotels, without visa)</span></div>'+
       L.map(function(u){ var c=cfg(u), id=E(u.uid), x=a?calc(a,u,c):null, cnt=c.on?0:R.filter(function(v){ return sees(v,u,c); }).length;
-        var say=x?((c.on?'':'<span class="agl-dim">Off \u00b7 would see </span>')+'<b>'+f(x.rate)+' SAR</b> <span class="agl-dim">'+(x.low?'your cost: the minus would go under it':(x.adj?f(x.base)+(x.adj>0?' + ':' \u2212 ')+f(Math.abs(x.adj))+' \u00d7 '+PROMO.nights(a).total+' nights'+((OCC[a.room]||1)>1?' \u00f7 '+OCC[a.room]:''):'your rate, no plus or minus'))+'</span>'):'';
+        var say='', NM={sharing:'Sharing',quad:'Quad',triple:'Triple',double:'Double'}; if(x){ var S2=x.sar||{}; if(!Object.keys(S2).length) S2[a.room||'quad']=x.rate;
+          say=T.filter(function(t){ return S2[t]!=null; }).map(function(t){ return NM[t]+' <b>'+f(S2[t])+'</b>'; }).join(' \u00b7 ')+
+            '<div class="agl-dim">'+(c.on?'':'Off, he would see this \u00b7 ')+(x.low?'the minus would go under your cost, so your cost is shown':(x.adj?NM[a.room||'quad']+': '+f(x.base)+' + '+f(Math.abs(x.adj))+' \u00d7 '+PROMO.nights(a).total+' nights'+((OCC[a.room]||1)>1?' \u00f7 '+OCC[a.room]:''):'<span style="color:#9A5B00;font-weight:800">no plus: this is your own cost</span>'))+'</div>'; }
         if(cnt) say+='<div class="agl-dim">Now sees '+cnt+' voucher'+(cnt===1?'':'s')+' chosen earlier. Turn on to show all.</div>';
         return '<div class="va-row'+(c.on?' on':'')+'"><label class="sw"><input type="checkbox" data-uid="'+id+'" data-k="on"'+(c.on?' checked':'')+' aria-label="Vouchers for '+E(name(u))+'"><span class="sw-k"></span><b>'+(c.on?'On':'Off')+'</b></label><div class="va-nm">'+E(name(u))+'</div>'+
           '<input class="va-in" type="text" autocomplete="off" data-uid="'+id+'" data-k="s" value="'+allotAdjText(c.s)+'" aria-label="Sharing plus or minus for '+E(name(u))+'"><input class="va-in" type="text" autocomplete="off" data-uid="'+id+'" data-k="r" value="'+allotAdjText(c.r)+'" aria-label="Room plus or minus for '+E(name(u))+'">'+
